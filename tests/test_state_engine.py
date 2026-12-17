@@ -208,3 +208,43 @@ data,er,torp,0
     assert barger.batter_out_number == 3
     assert barger.basepath[-1].is_out is True
     assert barger.basepath[-1].out_number == 3
+
+
+def test_pitching_change_after_marks_last_batter_faced() -> None:
+    game = """id,TOR202505010
+version,2
+info,visteam,BOS
+info,hometeam,TOR
+info,site,TOR02
+info,date,2025/05/01
+info,number,0
+info,usedh,true
+start,bos1,"Bos One",0,1,8
+start,bos2,"Bos Two",0,2,6
+start,bos3,"Bos Three",0,3,3
+start,bos4,"Bos Four",0,4,9
+start,bosp,"Bos Starter",0,0,1
+start,tor1,"Tor One",1,1,8
+start,torp1,"Tor Starter",1,0,1
+play,1,0,bos1,00,X,63/G6
+sub,torp2,"Tor Reliever",1,0,1
+play,1,0,bos2,00,X,43/G4
+play,1,0,bos3,00,X,8/F8
+play,1,1,tor1,00,X,63/G6
+sub,torp3,"Tor Closer",1,0,1
+play,2,0,bos4,00,X,K
+data,er,bosp,0
+data,er,torp1,0
+data,er,torp2,0
+data,er,torp3,0
+"""
+    sc = build_scorecard_from_text(game)[0]
+    cells = {c.batter_id: c for c in sc.away.cells}
+    # Mid-inning change after bos1: bos1 gets pitching_change_after, bos2 gets pitching_change_before
+    assert cells["bos1"].pitching_change_after == "torp2"
+    assert cells["bos2"].pitching_change_before == "torp2"
+    assert cells["bos2"].pitching_change_after is None
+    # Between-innings change after bos3: bos3 gets pitching_change_after (and is_inning_ending_cell)
+    assert cells["bos3"].pitching_change_after == "torp3"
+    assert cells["bos3"].is_inning_ending_cell is True
+    assert cells["bos4"].pitching_change_after is None

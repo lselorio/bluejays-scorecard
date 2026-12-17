@@ -277,8 +277,8 @@ def _render_cell(
             f'font-weight="700" fill="{INK_DARK}">{cell.batter_out_number}</text>'
         )
 
-    # 3. Pitching Change Double Diagonal Lines in bottom-left corner (mirrors inning-end bottom-right lines)
-    if cell.pitching_change_before:
+    # 3. Pitching Change Double Diagonal Lines in bottom-left corner (on the last batter a pitcher faced)
+    if cell.pitching_change_after:
         svg.append(
             f'<line x1="{x:.2f}" y1="{y + h - 10.0:.2f}" x2="{x + 10.0:.2f}" y2="{y + h:.2f}" '
             f'stroke="{INK_DARK}" stroke-width="1.6"/>'

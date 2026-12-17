@@ -100,6 +100,7 @@ class ScorecardCell(BaseModel):
     # Scorecard visual markers
     is_inning_ending_cell: bool = False
     pitching_change_before: str | None = None
+    pitching_change_after: str | None = None
     pinch_hitter_entered: bool = False
     pinch_runner_id: str | None = None
     pinch_runner_at_base: int | None = None

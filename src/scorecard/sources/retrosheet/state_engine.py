@@ -351,6 +351,7 @@ class RetrosheetSimulator:
         self.pending_padj: dict[str, Hand] = {}
         self.pending_comments: list[str] = []
         self.pending_pitching_change: dict[int, str | None] = {0: None, 1: None}  # keyed by BATTING side
+        self.last_pa_cell_by_side: dict[int, ScorecardCell | None] = {0: None, 1: None}
         self.pending_ph_slots: dict[int, set[int]] = {0: set(), 1: set()}
         self.pending_pa_raw_plays: list[str] = []
         self.last_cell_in_half: ScorecardCell | None = None
@@ -584,9 +585,12 @@ class RetrosheetSimulator:
             # Inherited runners only if this team is currently defending AND half-inning is active
             inherited = len(self.bases) if (self.current_side is not None and self.current_side != sub.team_side) else 0
             ts.ensure_pitcher(sub.player_id, entered_inning=inning, inherited_runners=inherited)
-            # Mark pitching change before next PA of the opposing (batting) team
+            # Mark pitching change before next PA AND after last batter faced by the outgoing pitcher
             opposing_batting_side = 1 - sub.team_side
             self.pending_pitching_change[opposing_batting_side] = sub.player_id
+            prev_cell = self.last_pa_cell_by_side[opposing_batting_side]
+            if prev_cell is not None:
+                prev_cell.pitching_change_after = sub.player_id
 
         ts.substitutions.append(
             SubstitutionEvent(
@@ -1024,6 +1028,7 @@ class RetrosheetSimulator:
         bat_ts.cells.append(cell)
         bat_ts.cells_by_id[cell_id] = cell
         self.last_cell_in_half = cell
+        self.last_pa_cell_by_side[bat_ts.team_side] = cell
 
         # Update Batter & Pitcher PA/BF/pitch counts
         batter_line = bat_ts.ensure_batter(batter_id, batter_slot)
