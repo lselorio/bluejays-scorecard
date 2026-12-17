@@ -201,6 +201,7 @@ _INDEX_HTML = """<!DOCTYPE html>
         <a class="chip" href="/games/TOR198510050">1985 AL East Clincher</a>
         <a class="chip" href="/games/TOR198909300">1989 AL East Clincher</a>
         <a class="chip" href="/games/CLE199009020">1990 Dave Stieb No-Hitter</a>
+        <a class="chip" href="/games/TOR199110020">1991 AL East Clincher</a>
         <a class="chip" href="/games/OAK199210110">1992 ALCS G4 (Alomar)</a>
         <a class="chip" href="/games/ATL199210240">1992 WS G6 (1st Title)</a>
         <a class="chip" href="/games/PHI199310200">1993 WS G4 (15–14)</a>
@@ -210,6 +211,8 @@ _INDEX_HTML = """<!DOCTYPE html>
         <a class="chip" href="/games/TOR200309250">2003 Delgado 4-HR Game</a>
         <a class="chip" href="/games/TOR201510140">2015 ALDS G5 (Bat Flip)</a>
         <a class="chip" href="/games/TOR201610040">2016 ALWC (Encarnación)</a>
+        <a class="chip" href="/games/TOR201610090">2016 ALDS G3 (Donaldson Dash)</a>
+        <a class="chip" href="/games/TOR202109030">2021 11–10 Comeback vs OAK</a>
         <a class="chip" href="/games/BOS202207220">2022 28–5 at Fenway</a>
         <a class="chip" href="/games/TOR202510200">2025 ALCS G7 (Pennant)</a>
         <a class="chip" href="/games/TOR202511010">2025 WS Game 7</a>
