@@ -232,11 +232,12 @@ _INDEX_HTML = """<!DOCTYPE html>
   </main>
 
   <script>
-    const state = { team: "TOR", season: "", opponent: "", game_type: "", sort: "desc", offset: 0, limit: 50, total: 0 };
+    const state = { team: "TOR", parks: {}, season: "", opponent: "", game_type: "", sort: "desc", offset: 0, limit: 50, total: 0 };
 
     async function loadMeta() {
       const res = await fetch("/api/meta");
       const meta = await res.json();
+      state.parks = meta.parks || {};
       document.getElementById("stats-pill").textContent =
         `${meta.tor_games.toLocaleString()} TOR games · ${meta.total_games.toLocaleString()} MLB games`;
 
@@ -291,7 +292,7 @@ _INDEX_HTML = """<!DOCTYPE html>
             <td><strong>${g.away_team}</strong> @ <strong>${g.home_team}</strong></td>
             <td><code>${g.game_id}</code></td>
             <td>${badgeFor(g.game_type)}</td>
-            <td>${g.park_id || "—"}</td>
+            <td>${(g.park_id && state.parks[g.park_id]) || g.park_id || "—"}</td>
             <td class="actions">
               <a class="btn btn-primary" href="/games/${g.game_id}">View Card</a>
               <a class="btn" href="/api/games/${g.game_id}/pdf" target="_blank">PDF</a>
@@ -465,11 +466,13 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
 
     @app.get("/api/meta")
     def api_meta() -> dict[str, object]:
+        parks_map = {pid: v.name for pid, v in source.get_parks().items() if v.name}
         return {
             "total_games": source.catalog.count_games(),
             "tor_games": source.catalog.count_query(team=BLUE_JAYS_TEAM_ID),
             "seasons": source.catalog.list_seasons(),
             "teams": source.catalog.list_teams(),
+            "parks": parks_map,
         }
 
     @app.get("/api/games")

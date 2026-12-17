@@ -137,14 +137,16 @@ def list_games(
     table.add_column("Type")
     table.add_column("Park")
 
+    parks = source.get_parks()
     for g in games:
         dh_suffix = f" (G{g.doubleheader_number})" if g.doubleheader_number else ""
+        park_display = parks[g.park_id].name if g.park_id in parks and parks[g.park_id].name else g.park_id
         table.add_row(
             g.game_id,
             f"{g.date.isoformat()}{dh_suffix}",
             f"{g.away_team} @ {g.home_team}",
             g.game_type.value,
-            g.park_id,
+            park_display,
         )
     console.print(table)
 

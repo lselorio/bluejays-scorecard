@@ -61,10 +61,13 @@ class RetrosheetDataSource:
         self._rosters_cache: dict[int, dict[str, PlayerRef]] = {}
         self._teams_cache: dict[int, dict[str, TeamInfo]] = {}
 
-    def _get_parks(self) -> dict[str, VenueInfo]:
+    def get_parks(self) -> dict[str, VenueInfo]:
         if self._parks_cache is None:
             self._parks_cache = load_parks(self.settings.parkcode_path)
         return self._parks_cache
+
+    def _get_parks(self) -> dict[str, VenueInfo]:
+        return self.get_parks()
 
     def _get_rosters(self, season: int) -> dict[str, PlayerRef]:
         if season not in self._rosters_cache:

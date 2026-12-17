@@ -336,9 +336,16 @@ def load_teams(dirs: list[Path]) -> dict[str, TeamInfo]:
     return teams
 
 
+# Recent temporary MLB parks not yet present in older parkcode.txt snapshots
+_FALLBACK_PARKS: dict[str, VenueInfo] = {
+    "SAC01": VenueInfo(park_id="SAC01", name="Sutter Health Park", city="West Sacramento", state="CA"),
+    "TAM02": VenueInfo(park_id="TAM02", name="George M. Steinbrenner Field", city="Tampa", state="FL"),
+}
+
+
 def load_parks(parkcode_path: Path | None) -> dict[str, VenueInfo]:
     """Load Retrosheet parkcode.txt into a park_id -> VenueInfo map."""
-    parks: dict[str, VenueInfo] = {}
+    parks: dict[str, VenueInfo] = dict(_FALLBACK_PARKS)
     if parkcode_path is None or not parkcode_path.exists():
         return parks
     with parkcode_path.open("r", encoding="latin-1", newline="") as fh:

@@ -212,8 +212,8 @@ _STATIC_INDEX_HTML = """<!DOCTYPE html>
           </select>
         </div>
         <div>
-          <label for="search">Date or Game ID</label>
-          <input id="search" type="search" placeholder="e.g. 1993-10-23 or TOR1993" />
+          <label for="search">Date, Park, or ID</label>
+          <input id="search" type="search" placeholder="e.g. 1993-10-23, Fenway, TOR1993" />
         </div>
         <div>
           <label for="sort">Order</label>
@@ -270,6 +270,7 @@ _STATIC_INDEX_HTML = """<!DOCTYPE html>
 
     const state = {
       team: "TOR",
+      parks: {},
       allGames: [],
       filtered: [],
       season: "",
@@ -280,6 +281,10 @@ _STATIC_INDEX_HTML = """<!DOCTYPE html>
       offset: 0,
       limit: 50,
     };
+
+    function parkLabel(pid) {
+      return (pid && state.parks[pid]) || pid || "—";
+    }
 
     function badgeFor(gt) {
       if (gt === "world_series") return `<span class="badge badge-ws">World Series</span>`;
@@ -303,7 +308,7 @@ _STATIC_INDEX_HTML = """<!DOCTYPE html>
         if (state.opponent && g.away !== state.opponent && g.home !== state.opponent) return false;
         if (state.game_type === "postseason" && g.gt === "regular") return false;
         if (state.game_type && state.game_type !== "postseason" && g.gt !== state.game_type) return false;
-        if (q && !g.d.includes(q) && !g.id.toLowerCase().includes(q) && !g.away.toLowerCase().includes(q) && !g.home.toLowerCase().includes(q)) return false;
+        if (q && !g.d.includes(q) && !g.id.toLowerCase().includes(q) && !g.away.toLowerCase().includes(q) && !g.home.toLowerCase().includes(q) && !parkLabel(g.p).toLowerCase().includes(q)) return false;
         return true;
       });
       if (state.sort === "desc") {
@@ -329,7 +334,7 @@ _STATIC_INDEX_HTML = """<!DOCTYPE html>
             <td><strong>${g.away} ${g.ar}</strong> @ <strong>${g.home} ${g.hr}</strong></td>
             <td>${torResult(g)}</td>
             <td>${badgeFor(g.gt)}</td>
-            <td>${g.p || "—"}</td>
+            <td>${parkLabel(g.p)}</td>
             <td><a class="btn btn-primary" href="./game.html?id=${encodeURIComponent(g.id)}">View Card</a></td>
           </tr>`;
         }).join("");
@@ -347,6 +352,7 @@ _STATIC_INDEX_HTML = """<!DOCTYPE html>
       const res = await fetch("./data/catalog.json");
       const data = await res.json();
       state.team = data.team || "TOR";
+      state.parks = data.parks || {};
       state.allGames = data.games;
 
       const minY = data.seasons.length ? data.seasons[data.seasons.length - 1] : "";
@@ -635,6 +641,7 @@ def build_static_site(
     chunks_buffer: dict[str, dict[str, dict[str, str]]] = {}
     opponents: set[str] = set()
     seasons_seen: set[int] = set()
+    parks_seen: dict[str, str] = {}
     errors: list[str] = []
 
     team_upper = team.upper()
@@ -675,6 +682,8 @@ def build_static_site(
             }
         )
         seasons_seen.add(m.season)
+        if m.venue.park_id and m.venue.name:
+            parks_seen[m.venue.park_id] = m.venue.name
         if m.away_team.team_id != team_upper:
             opponents.add(m.away_team.team_id)
         if m.home_team.team_id != team_upper:
@@ -693,6 +702,7 @@ def build_static_site(
         "total_games": len(catalog_entries),
         "seasons": sorted(seasons_seen, reverse=True),
         "opponents": sorted(opponents),
+        "parks": parks_seen,
         "built_at": dt.datetime.now(dt.timezone.utc).isoformat(),
         "attribution": RETROSHEET_NOTICE,
         "games": catalog_entries,
