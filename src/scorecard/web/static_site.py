@@ -262,6 +262,8 @@ _STATIC_INDEX_HTML = """<!DOCTYPE html>
   <script>
     const ICONIC = [
       ["TOR197704070", "1977 Opener (Snow)"],
+      ["TOR198510050", "1985 AL East Clincher"],
+      ["TOR198909300", "1989 AL East Clincher"],
       ["CLE199009020", "1990 Dave Stieb No-Hitter"],
       ["OAK199210110", "1992 ALCS G4 (Alomar)"],
       ["ATL199210240", "1992 WS G6 (1st Title)"],

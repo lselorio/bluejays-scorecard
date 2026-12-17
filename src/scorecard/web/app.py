@@ -198,6 +198,8 @@ _INDEX_HTML = """<!DOCTYPE html>
       <div class="quick-row">
         <span>Iconic Blue Jays games:</span>
         <a class="chip" href="/games/TOR197704070">1977 Opener (Snow)</a>
+        <a class="chip" href="/games/TOR198510050">1985 AL East Clincher</a>
+        <a class="chip" href="/games/TOR198909300">1989 AL East Clincher</a>
         <a class="chip" href="/games/CLE199009020">1990 Dave Stieb No-Hitter</a>
         <a class="chip" href="/games/OAK199210110">1992 ALCS G4 (Alomar)</a>
         <a class="chip" href="/games/ATL199210240">1992 WS G6 (1st Title)</a>
