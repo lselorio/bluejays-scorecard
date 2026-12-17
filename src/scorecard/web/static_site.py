@@ -262,10 +262,18 @@ _STATIC_INDEX_HTML = """<!DOCTYPE html>
   <script>
     const ICONIC = [
       ["TOR197704070", "1977 Opener (Snow)"],
-      ["ATL199210240", "1992 WS Game 6"],
-      ["TOR199310230", "1993 WS Game 6 (Joe Carter)"],
-      ["TOR201510140", "2015 ALDS Game 5 (Bat Flip)"],
+      ["CLE199009020", "1990 Dave Stieb No-Hitter"],
+      ["OAK199210110", "1992 ALCS G4 (Alomar)"],
+      ["ATL199210240", "1992 WS G6 (1st Title)"],
+      ["PHI199310200", "1993 WS G4 (15–14)"],
+      ["TOR199310230", "1993 WS G6 (Joe Carter)"],
+      ["TOR200309060", "2003 Halladay 10-Inn SHO"],
+      ["TOR200309250", "2003 Delgado 4-HR Game"],
+      ["TOR201510140", "2015 ALDS G5 (Bat Flip)"],
       ["TOR201610040", "2016 ALWC (Encarnación)"],
+      ["BOS202207220", "2022 28–5 at Fenway"],
+      ["TOR202510200", "2025 ALCS G7 (Pennant)"],
+      ["TOR202511010", "2025 WS Game 7"],
     ];
 
     const state = {

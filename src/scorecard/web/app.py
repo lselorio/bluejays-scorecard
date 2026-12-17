@@ -198,10 +198,18 @@ _INDEX_HTML = """<!DOCTYPE html>
       <div class="quick-row">
         <span>Iconic Blue Jays games:</span>
         <a class="chip" href="/games/TOR197704070">1977 Opener (Snow)</a>
-        <a class="chip" href="/games/ATL199210240">1992 WS Game 6</a>
-        <a class="chip" href="/games/TOR199310230">1993 WS Game 6 (Joe Carter)</a>
-        <a class="chip" href="/games/TOR201510140">2015 ALDS Game 5 (Bat Flip)</a>
+        <a class="chip" href="/games/CLE199009020">1990 Dave Stieb No-Hitter</a>
+        <a class="chip" href="/games/OAK199210110">1992 ALCS G4 (Alomar)</a>
+        <a class="chip" href="/games/ATL199210240">1992 WS G6 (1st Title)</a>
+        <a class="chip" href="/games/PHI199310200">1993 WS G4 (15–14)</a>
+        <a class="chip" href="/games/TOR199310230">1993 WS G6 (Joe Carter)</a>
+        <a class="chip" href="/games/TOR200309060">2003 Halladay 10-Inn SHO</a>
+        <a class="chip" href="/games/TOR200309250">2003 Delgado 4-HR Game</a>
+        <a class="chip" href="/games/TOR201510140">2015 ALDS G5 (Bat Flip)</a>
         <a class="chip" href="/games/TOR201610040">2016 ALWC (Encarnación)</a>
+        <a class="chip" href="/games/BOS202207220">2022 28–5 at Fenway</a>
+        <a class="chip" href="/games/TOR202510200">2025 ALCS G7 (Pennant)</a>
+        <a class="chip" href="/games/TOR202511010">2025 WS Game 7</a>
       </div>
     </section>
 
