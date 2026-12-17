@@ -205,6 +205,7 @@ _INDEX_HTML = """<!DOCTYPE html>
         <a class="chip" href="/games/ATL199210240">1992 WS G6 (1st Title)</a>
         <a class="chip" href="/games/PHI199310200">1993 WS G4 (15–14)</a>
         <a class="chip" href="/games/TOR199310230">1993 WS G6 (Joe Carter)</a>
+        <a class="chip" href="/games/BOS199707120">1997 Clemens at Fenway (16 K)</a>
         <a class="chip" href="/games/TOR200309060">2003 Halladay 10-Inn SHO</a>
         <a class="chip" href="/games/TOR200309250">2003 Delgado 4-HR Game</a>
         <a class="chip" href="/games/TOR201510140">2015 ALDS G5 (Bat Flip)</a>
