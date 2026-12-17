@@ -1190,9 +1190,53 @@ class RetrosheetSimulator:
                 if 3 in pre_bases and 3 not in adv_by_from:
                     adv_by_from[3] = RunnerAdvance(from_base=3, to_base=4, is_out=False)
 
-        # Resolve existing runners (3 -> 2 -> 1) FIRST, tracking retired responsible pitchers for FC rule 9.16(g)
-        new_bases: dict[int, ActiveRunner] = {}
+        # Determine chronological out ordering on this play before assigning out numbers:
+        # 1. Outs in basic play follow Retrosheet's exact chronological order (e.g., 64(1)3 -> [1, 0],
+        #    3(B)36(1) -> [0, 1], 7/L78S/DP.2X2(74) -> [0] first, then 2 from advances!).
+        # 2. Strikeouts (e.g. K+CS2(26)/DP) record the batter's out before the baserunning out.
+        batter_adv = adv_by_from.get(0)
+        if batter_adv is not None:
+            batter_is_out = batter_adv.is_out
+            batter_dest: int | None = batter_adv.to_base
+        else:
+            batter_is_out = implicit_batter_dest is None
+            batter_dest = implicit_batter_dest
+
+        runner_outs_set: set[int] = set()
+        for from_b in (3, 2, 1):
+            if from_b not in pre_bases:
+                continue
+            adv = adv_by_from.get(from_b)
+            is_basic_out = from_b in parsed.outs_in_basic_play
+            r_out = is_basic_out or (adv is not None and adv.is_out)
+            if adv is not None and not adv.is_out and adv.error_fielders and not is_basic_out:
+                r_out = False
+            if r_out:
+                runner_outs_set.add(from_b)
+
+        ordered_out_bases: list[int] = []
+        for b_out in parsed.outs_in_basic_play:
+            if b_out == 0 and batter_is_out and 0 not in ordered_out_bases:
+                ordered_out_bases.append(0)
+            elif b_out in runner_outs_set and b_out not in ordered_out_bases:
+                ordered_out_bases.append(b_out)
+        if is_so and batter_is_out and 0 not in ordered_out_bases:
+            ordered_out_bases.append(0)
+        for from_b in (3, 2, 1):
+            if from_b in runner_outs_set and from_b not in ordered_out_bases:
+                ordered_out_bases.append(from_b)
+        if batter_is_out and 0 not in ordered_out_bases:
+            ordered_out_bases.append(0)
+
+        out_number_by_base: dict[int, int] = {}
         outs_on_this_play: list[int] = []
+        for b_out in ordered_out_bases:
+            self.outs += 1
+            out_number_by_base[b_out] = self.outs
+            outs_on_this_play.append(self.outs)
+
+        # Resolve existing runners (3 -> 2 -> 1), tracking retired responsible pitchers for FC rule 9.16(g)
+        new_bases: dict[int, ActiveRunner] = {}
         rbi_earned = 0
         retired_runner_resp_pitcher: str | None = None
 
@@ -1216,11 +1260,7 @@ class RetrosheetSimulator:
             if adv is not None:
                 play_errors.extend(adv.error_fielders)
 
-            runner_is_out = is_basic_out or (adv is not None and adv.is_out)
-            # If basic play put runner out AND explicit advance has safe? Shouldn't happen unless error override
-            if adv is not None and not adv.is_out and adv.error_fielders and not is_basic_out:
-                runner_is_out = False
-
+            runner_is_out = from_b in runner_outs_set
             to_base = adv.to_base if adv is not None else min(from_b + 1, 4)
             reason, note = secondary_reason_by_from.get(
                 from_b,
@@ -1229,9 +1269,7 @@ class RetrosheetSimulator:
 
             out_num: int | None = None
             if runner_is_out:
-                self.outs += 1
-                out_num = self.outs
-                outs_on_this_play.append(out_num)
+                out_num = out_number_by_base[from_b]
                 if retired_runner_resp_pitcher is None:
                     retired_runner_resp_pitcher = runner.responsible_pitcher_id
                 origin = bat_ts.cells_by_id.get(runner.origin_cell_id)
@@ -1290,7 +1328,6 @@ class RetrosheetSimulator:
                 origin.basepath.append(seg)
 
         # Now resolve the BATTER (from_base = 0)
-        batter_adv = adv_by_from.get(0)
         if batter_adv is not None:
             play_errors.extend(batter_adv.error_fielders)
 
@@ -1303,19 +1340,8 @@ class RetrosheetSimulator:
         ):
             batter_resp_pitcher = retired_runner_resp_pitcher
 
-        batter_is_out: bool
-        batter_dest: int | None
-        if batter_adv is not None:
-            batter_is_out = batter_adv.is_out
-            batter_dest = batter_adv.to_base
-        else:
-            batter_is_out = implicit_batter_dest is None
-            batter_dest = implicit_batter_dest
-
         if batter_is_out:
-            self.outs += 1
-            out_num = self.outs
-            outs_on_this_play.append(out_num)
+            out_num = out_number_by_base[0]
             cell.batter_out_number = out_num
 
             # Special case: hit + thrown out stretching (e.g. S8.BX2(86), D8.BX3(865))

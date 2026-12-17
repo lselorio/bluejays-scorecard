@@ -153,3 +153,50 @@ def test_full_game_simulation_and_scorecard_semantics() -> None:
     restored = Scorecard.model_validate_json(raw_json)
     assert restored.metadata.game_id == sc.metadata.game_id
     assert len(restored.home.cells) == len(sc.home.cells)
+
+
+def test_double_play_chronological_out_ordering() -> None:
+    """Lineout/flyout DP assigns earlier out to batter; 6-4-3 GDP assigns earlier out to runner."""
+    dp_game = """id,TOR202510310
+version,2
+info,visteam,LAN
+info,hometeam,TOR
+info,site,TOR02
+info,date,2025/10/31
+info,number,0
+info,usedh,true
+start,lan1,"Lan One",0,1,8
+start,lan2,"Lan Two",0,2,6
+start,lan3,"Lan Three",0,3,3
+start,lanp,"Lan Pitcher",0,0,1
+start,barga001,"Addison Barger",1,1,9
+start,cleme002,"Ernie Clement",1,2,5
+start,gimea001,"Andres Gimenez",1,3,4
+start,torp,"Tor Pitcher",1,0,1
+play,1,0,lan1,31,BBBCB,W
+play,1,0,lan2,00,X,64(1)3/GDP
+play,1,0,lan3,02,CSS,K
+play,1,1,barga001,22,BBCFX,DGR/L78XD+
+play,1,1,cleme002,00,X,3/P34
+play,1,1,gimea001,10,BX,7/L78S/DP.2X2(74)
+data,er,lanp,0
+data,er,torp,0
+"""
+    sc = build_scorecard_from_text(dp_game)[0]
+    assert validate_invariants(sc).passed
+
+    # Top 1: 6-4-3 GDP -> runner on 1B (lan1) is out #1, batter (lan2) is out #2
+    lan1 = [c for c in sc.away.cells if c.batter_id == "lan1"][0]
+    lan2 = [c for c in sc.away.cells if c.batter_id == "lan2"][0]
+    assert lan1.batter_out_number == 1
+    assert lan2.batter_out_number == 2
+
+    # Bottom 1: L7 DP (1 out already on cleme002) -> batter (gimea001) is out #2, doubled-off runner (barga001) is out #3!
+    barger = [c for c in sc.home.cells if c.batter_id == "barga001"][0]
+    clement = [c for c in sc.home.cells if c.batter_id == "cleme002"][0]
+    gimenez = [c for c in sc.home.cells if c.batter_id == "gimea001"][0]
+    assert clement.batter_out_number == 1
+    assert gimenez.batter_out_number == 2
+    assert barger.batter_out_number == 3
+    assert barger.basepath[-1].is_out is True
+    assert barger.basepath[-1].out_number == 3
