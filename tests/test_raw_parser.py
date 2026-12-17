@@ -81,7 +81,11 @@ def test_detect_game_type() -> None:
     assert detect_game_type("1993WS.EVE") == GameType.WORLD_SERIES
     assert detect_game_type("1993ALCS.EVE") == GameType.LCS
     assert detect_game_type("2015ALDS.EVE") == GameType.DIVISION_SERIES
-    assert detect_game_type("2020ALWC.EVE") == GameType.WILDCARD
+    assert detect_game_type("2015ALD1.EVE") == GameType.DIVISION_SERIES
+    assert detect_game_type("2025NLD2.EVE") == GameType.DIVISION_SERIES
+    assert detect_game_type("2016ALWC.EVE") == GameType.WILDCARD
+    assert detect_game_type("2020ALW1.EVE") == GameType.WILDCARD
+    assert detect_game_type("2022NLW2.EVE") == GameType.WILDCARD
 
 
 def test_load_rosters_teams_and_parks(tmp_path: Path) -> None:

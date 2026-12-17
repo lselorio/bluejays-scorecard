@@ -74,19 +74,19 @@ class RawGame:
 
 
 def detect_game_type(file_path: Path | str) -> GameType:
-    name = Path(file_path).name.upper()
+    stem = Path(file_path).stem.upper()
     suffix = Path(file_path).suffix.upper()
     if suffix in {".EVA", ".EVN"}:
         return GameType.REGULAR
-    if "WS" in name:
+    if "WS" in stem:
         return GameType.WORLD_SERIES
-    if "LCS" in name or "LC" in name:
+    if "LCS" in stem or "LC" in stem:
         return GameType.LCS
-    if "LDS" in name or "DV" in name or "DS" in name:
+    if any(tok in stem for tok in ("ALD", "NLD", "LDS", "DV", "DS")):
         return GameType.DIVISION_SERIES
-    if "WC" in name:
+    if any(tok in stem for tok in ("ALW", "NLW", "WC")):
         return GameType.WILDCARD
-    if "AS" in name or "ALL" in name:
+    if "AS" in stem or "ALL" in stem:
         return GameType.ALL_STAR
     return GameType.REGULAR if suffix != ".EVE" else GameType.UNKNOWN
 
