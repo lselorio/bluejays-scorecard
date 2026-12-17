@@ -543,13 +543,13 @@ def _format_misc_notes(scorecard: Scorecard, ts: TeamScorecard) -> tuple[list[st
         left_lines.append(f"HP Ump: {m.umpires.hp}")
     left_lines.append(f"ID: {m.game_id}")
 
-    # Right MISC: extra-base hits & team summary
+    # Right MISC: compact extra-base / baserunning summary (R/H, E/LOB, K/BB totals live in the final summary column!)
     t = ts.totals
     right_lines = [
         f"2B: {t.doubles}   3B: {t.triples}   HR: {t.hr}",
-        f"BB: {t.bb} (IBB {t.ibb})   K: {t.so}   HBP: {t.hbp}",
-        f"SB: {t.sb}   CS: {t.cs}   GIDP: {t.gidp}",
-        f"SH: {t.sh}   SF: {t.sf}   LOB: {t.lob}   E: {t.errors}",
+        f"HBP: {t.hbp}   IBB: {t.ibb}   GIDP: {t.gidp}",
+        f"SB: {t.sb}   CS: {t.cs}",
+        f"SH: {t.sh}   SF: {t.sf}",
     ]
     return left_lines, right_lines
 
@@ -561,8 +561,10 @@ def render_team_svg(scorecard: Scorecard, side: str = "away") -> str:
     side_key = "away" if is_away else "home"
     side_label = "VISITOR" if is_away else "HOME"
 
-    # Determine column count: default 12 matching scorecard2020_blue.pdf, expands smoothly for 13+ cols
-    num_cols = max(12, len(ts.inning_columns))
+    # Always reserve the final column for vertical R/H, E/LOB, K/BB totals right above TOTALS:
+    # - Standard games (<= 11 active cols): 12 columns (col 12 holds vertical totals, matching scorecard2020_blue.pdf)
+    # - 12+ active cols (extra innings / bat-arounds): expand by +1 so the final 'TOT' column never overwrites inning 12+
+    num_cols = max(12, len(ts.inning_columns) + 1)
     col_w = INNINGS_W / num_cols
 
     hatch_id = f"ur-{side_key}"
@@ -590,7 +592,11 @@ def render_team_svg(scorecard: Scorecard, side: str = "away") -> str:
     date_str = m.date.strftime("%b %d, %Y")
     if m.doubleheader_number:
         date_str += f" (G{m.doubleheader_number})"
-    place_str = _truncate(m.venue.display_name, 26)
+    place_str = (
+        m.venue.display_name
+        if len(m.venue.display_name) <= 22
+        else _truncate(m.venue.name or m.venue.display_name, 22)
+    )
     time_str = m.start_time or ""
 
     svg.append(
@@ -651,19 +657,22 @@ def render_team_svg(scorecard: Scorecard, side: str = "away") -> str:
         f'font-family="{FONT_SANS}" font-size="6.8" font-weight="700" fill="{BLUE_PRIMARY}">INN</text>'
     )
 
-    # Inning column headers (1..12 or expanded; trailing blanks continue seamlessly from last inning!)
+    # Inning column headers (1..12 or expanded; final column labeled 'TOT' when expanded past 12 cols)
     last_inning_num = ts.inning_columns[-1].inning if ts.inning_columns else 0
+    hdr_fsize = 10.8 if num_cols <= 14 else 9.0
     for i in range(num_cols):
         cx = INNINGS_X + i * col_w
         if i < len(ts.inning_columns):
             icol = ts.inning_columns[i]
             hdr_lbl = f"{icol.inning}+" if icol.is_continuation else str(icol.inning)
+        elif i == num_cols - 1 and num_cols > 12:
+            hdr_lbl = "TOT"
         else:
             last_inning_num += 1
             hdr_lbl = str(last_inning_num)
         svg.append(
             f'<text x="{cx + col_w / 2:.1f}" y="{colhdr_y + 13.5:.1f}" text-anchor="middle" '
-            f'font-family="{FONT_SANS}" font-size="10.8" font-weight="700" fill="{BLUE_PRIMARY}">{hdr_lbl}</text>'
+            f'font-family="{FONT_SANS}" font-size="{hdr_fsize:.1f}" font-weight="700" fill="{BLUE_PRIMARY}">{hdr_lbl}</text>'
         )
 
     # AB, R, H, RBI headers
@@ -797,16 +806,33 @@ def render_team_svg(scorecard: Scorecard, side: str = "away") -> str:
             f'font-family="{FONT_SANS}" font-size="7.4" font-weight="700" fill="{BLUE_PRIMARY}">{bot_lbl}</text>'
         )
 
-        # Per-column diagonal summary cells
+        # Per-column diagonal summary cells (final column is shaded light blue and holds vertical totals over TOTALS!)
+        sum_def_err = sum(c.defensive_errors for c in ts.inning_columns)
+        sum_fsize = 10.4 if num_cols <= 14 else 8.8
         for col_i in range(num_cols):
             cx = INNINGS_X + col_i * col_w
+            is_tot_col = col_i == num_cols - 1
+            cell_bg = BLUE_FILL_LIGHT if is_tot_col else "#ffffff"
             svg.append(
                 f'<rect x="{cx:.2f}" y="{sy:.1f}" width="{col_w:.2f}" height="{SUM_ROW_H:.1f}" '
-                f'fill="#ffffff" stroke="{BLUE_PRIMARY}" stroke-width="0.85"/>'
+                f'fill="{cell_bg}" stroke="{BLUE_PRIMARY}" stroke-width="0.85"/>'
                 f'<line x1="{cx:.2f}" y1="{sy + SUM_ROW_H:.1f}" x2="{cx + col_w:.2f}" y2="{sy:.1f}" '
                 f'stroke="{BLUE_PRIMARY}" stroke-width="0.7"/>'
             )
-            if col_i < len(ts.inning_columns):
+            if is_tot_col:
+                if s_i == 0:
+                    v_top, v_bot = ts.totals.r, ts.totals.h
+                elif s_i == 1:
+                    v_top, v_bot = sum_def_err, ts.totals.lob
+                else:
+                    v_top, v_bot = ts.totals.so, ts.totals.bb
+                svg.append(
+                    f'<text x="{cx + col_w * 0.27:.2f}" y="{sy + 11.0:.1f}" text-anchor="middle" '
+                    f'font-family="{FONT_INK}" font-size="{sum_fsize:.1f}" font-weight="700" fill="{INK_DARK}">{v_top}</text>'
+                    f'<text x="{cx + col_w * 0.73:.2f}" y="{sy + SUM_ROW_H - 2.4:.1f}" text-anchor="middle" '
+                    f'font-family="{FONT_INK}" font-size="{sum_fsize:.1f}" font-weight="700" fill="{INK_DARK}">{v_bot}</text>'
+                )
+            elif col_i < len(ts.inning_columns):
                 icol = ts.inning_columns[col_i]
                 if s_i == 0:
                     v_top, v_bot = icol.runs, icol.hits
@@ -816,9 +842,9 @@ def render_team_svg(scorecard: Scorecard, side: str = "away") -> str:
                     v_top, v_bot = icol.strikeouts, icol.walks
                 svg.append(
                     f'<text x="{cx + col_w * 0.27:.2f}" y="{sy + 11.0:.1f}" text-anchor="middle" '
-                    f'font-family="{FONT_INK}" font-size="10.4" font-weight="700" fill="{INK_DARK}">{v_top}</text>'
+                    f'font-family="{FONT_INK}" font-size="{sum_fsize:.1f}" font-weight="700" fill="{INK_DARK}">{v_top}</text>'
                     f'<text x="{cx + col_w * 0.73:.2f}" y="{sy + SUM_ROW_H - 2.4:.1f}" text-anchor="middle" '
-                    f'font-family="{FONT_INK}" font-size="10.4" font-weight="700" fill="{INK_DARK}">{v_bot}</text>'
+                    f'font-family="{FONT_INK}" font-size="{sum_fsize:.1f}" font-weight="700" fill="{INK_DARK}">{v_bot}</text>'
                 )
 
         # Right-side summary/totals cells
@@ -866,28 +892,53 @@ def render_team_svg(scorecard: Scorecard, side: str = "away") -> str:
             f'font-size="9.2" font-weight="{"700" if l_i == 0 else "400"}" fill="{INK_DARK}">{_esc(line_txt)}</text>'
         )
 
-    # Pitching Table (2 side-by-side blocks matching scorecard2020_blue.pdf)
+    # Pitching Table:
+    # - Standard games (<= 8 pitchers): 2 side-by-side blocks of 4 (matching scorecard2020_blue.pdf)
+    # - Marathon bullpen games (9+ pitchers): 3 side-by-side blocks of 4 (or 5 if >12) using the right space!
     pit_x0 = INNINGS_X
-    pit_block_w = 328.0
-    pit_total_w = pit_block_w * 2  # 656.0 -> ends at 856.0
     pit_hdr_h = 18.0
-    pit_rows_per_block = max(4, (len(ts.pitchers) + 1) // 2)
+    use_three_blocks = len(ts.pitchers) > 8
+    num_pit_blocks = 3 if use_three_blocks else 2
+    pit_rows_per_block = max(4, math.ceil(len(ts.pitchers) / num_pit_blocks))
     pit_row_h = (BOT_H - pit_hdr_h) / pit_rows_per_block
 
-    # Column widths inside one 328-unit pitching block: #, PITCHER, IP, BF, H, R, ER, BB, K
-    p_cols = [
-        ("#", 18.0),
-        ("PITCHER", 156.0),
-        ("IP", 24.0),
-        ("BF", 22.0),
-        ("H", 20.0),
-        ("R", 20.0),
-        ("ER", 24.0),
-        ("BB", 22.0),
-        ("K", 22.0),
-    ]
+    if use_three_blocks:
+        # Span x=200..944 (3 x 248 = 744px) so TOTALS (944..990) & AB/R/H/RBI (990..1078) stay aligned cleanly!
+        pit_block_w = 248.0
+        p_cols = [
+            ("#", 13.0),
+            ("PITCHER", 107.0),
+            ("IP", 21.0),
+            ("BF", 18.0),
+            ("H", 16.0),
+            ("R", 16.0),
+            ("ER", 20.0),
+            ("BB", 18.0),
+            ("K", 19.0),
+        ]
+        pit_name_max = 13
+        pit_hdr_fsize = 8.4
+        pit_data_fsize = 8.8 if pit_rows_per_block <= 4 else 7.8
+    else:
+        pit_block_w = 328.0
+        p_cols = [
+            ("#", 18.0),
+            ("PITCHER", 156.0),
+            ("IP", 24.0),
+            ("BF", 22.0),
+            ("H", 20.0),
+            ("R", 20.0),
+            ("ER", 24.0),
+            ("BB", 22.0),
+            ("K", 22.0),
+        ]
+        pit_name_max = 17
+        pit_hdr_fsize = 9.4
+        pit_data_fsize = 10.0
 
-    for blk in range(2):
+    pit_total_w = pit_block_w * num_pit_blocks
+
+    for blk in range(num_pit_blocks):
         bx0 = pit_x0 + blk * pit_block_w
         # Header row
         svg.append(
@@ -898,7 +949,7 @@ def render_team_svg(scorecard: Scorecard, side: str = "away") -> str:
         for cname, cw_p in p_cols:
             svg.append(
                 f'<text x="{cx_p + cw_p / 2:.1f}" y="{BOT_Y + 13.0:.1f}" text-anchor="middle" '
-                f'font-family="{FONT_SANS}" font-size="9.4" font-weight="700" fill="{BLUE_PRIMARY}">{cname}</text>'
+                f'font-family="{FONT_SANS}" font-size="{pit_hdr_fsize:.1f}" font-weight="700" fill="{BLUE_PRIMARY}">{cname}</text>'
             )
             cx_p += cw_p
 
@@ -910,20 +961,20 @@ def render_team_svg(scorecard: Scorecard, side: str = "away") -> str:
                 f'<rect x="{bx0:.1f}" y="{py:.2f}" width="{pit_block_w:.1f}" height="{pit_row_h:.2f}" '
                 f'fill="#ffffff" stroke="{BLUE_PRIMARY}" stroke-width="0.75"/>'
             )
-            # Small pitcher slot number (1..8)
+            # Small pitcher slot number (1..8 or 1..12)
             svg.append(
-                f'<text x="{bx0 + p_cols[0][1] + 2.5:.1f}" y="{py + 8.5:.2f}" '
-                f'font-family="{FONT_SANS}" font-size="7.2" font-weight="700" fill="{BLUE_PRIMARY}">{p_idx + 1}</text>'
+                f'<text x="{bx0 + p_cols[0][1] + 2.0:.1f}" y="{py + 8.2:.2f}" '
+                f'font-family="{FONT_SANS}" font-size="6.8" font-weight="700" fill="{BLUE_PRIMARY}">{p_idx + 1}</text>'
             )
             if p_idx < len(ts.pitchers):
                 pl = ts.pitchers[p_idx]
                 pref = scorecard.players.get(pl.player_id)
                 uni = pref.uniform_number if pref and pref.uniform_number else ""
-                pname = _format_player_name(scorecard, pl.player_id, 17)
+                pname = _format_player_name(scorecard, pl.player_id, pit_name_max)
                 if pl.decision:
                     pname = f"{pname} ({pl.decision})"
                 baseline = py + pit_row_h * 0.70
-                fsize = 10.0 if pit_rows_per_block <= 4 else 8.8
+                fsize = pit_data_fsize
 
                 vals = [
                     uni,
@@ -939,8 +990,9 @@ def render_team_svg(scorecard: Scorecard, side: str = "away") -> str:
                 cx_p = bx0
                 for c_idx, ((_, cw_p), val) in enumerate(zip(p_cols, vals, strict=True)):
                     if c_idx == 1:
+                        name_pad = 13.0 if (p_idx + 1) >= 10 else 10.5
                         svg.append(
-                            f'<text x="{cx_p + 10.5:.1f}" y="{baseline:.2f}" '
+                            f'<text x="{cx_p + name_pad:.1f}" y="{baseline:.2f}" '
                             f'font-family="{FONT_INK}" font-size="{fsize:.1f}" font-weight="600" '
                             f'fill="{INK_DARK}">{_esc(val)}</text>'
                         )
@@ -960,26 +1012,27 @@ def render_team_svg(scorecard: Scorecard, side: str = "away") -> str:
                 f'stroke="{BLUE_PRIMARY}" stroke-width="0.8"/>'
             )
             cx_p += cw_p
-        # Bold divider between block 1 & block 2
+        # Bold divider between pitching blocks
         svg.append(
             f'<line x1="{bx0:.1f}" y1="{BOT_Y:.1f}" x2="{bx0:.1f}" y2="{Y1:.1f}" '
             f'stroke="{BLUE_PRIMARY}" stroke-width="1.45"/>'
         )
 
     # Right MISC + TOTALS Box (pit_x0 + pit_total_w .. X1)
-    rmisc_x = pit_x0 + pit_total_w  # 856.0
-    rmisc_w = X1 - rmisc_x  # 222.0
+    rmisc_x = pit_x0 + pit_total_w
+    rmisc_w = X1 - rmisc_x
     svg.append(
         f'<rect x="{rmisc_x:.1f}" y="{BOT_Y:.1f}" width="{rmisc_w:.1f}" height="{BOT_H:.1f}" '
         f'fill="#ffffff" stroke="{BLUE_PRIMARY}" stroke-width="1.2"/>'
     )
-    # TOTALS row at top-right matching scorecard2020_blue.pdf
+    # TOTALS label aligns cleanly directly under the final shaded R/H, E/LOB, K/BB summary column!
     tot_h = 22.0
-    tot_lbl_x = TOTALS_X - 46.0
+    tot_lbl_w = max(46.0, min(col_w, TOTALS_X - rmisc_x))
+    tot_lbl_x = TOTALS_X - tot_lbl_w
     svg.append(
-        f'<rect x="{tot_lbl_x:.1f}" y="{BOT_Y:.1f}" width="46.0" height="{tot_h:.1f}" '
+        f'<rect x="{tot_lbl_x:.1f}" y="{BOT_Y:.1f}" width="{tot_lbl_w:.1f}" height="{tot_h:.1f}" '
         f'fill="#ffffff" stroke="{BLUE_PRIMARY}" stroke-width="0.9"/>'
-        f'<text x="{tot_lbl_x + 23.0:.1f}" y="{BOT_Y + 15.0:.1f}" text-anchor="middle" '
+        f'<text x="{tot_lbl_x + tot_lbl_w / 2:.1f}" y="{BOT_Y + 15.0:.1f}" text-anchor="middle" '
         f'font-family="{FONT_SANS}" font-size="9.0" font-weight="700" fill="{BLUE_PRIMARY}">TOTALS</text>'
     )
     svg.append(
@@ -998,14 +1051,16 @@ def render_team_svg(scorecard: Scorecard, side: str = "away") -> str:
             f'font-family="{FONT_INK}" font-size="11.0" font-weight="700" fill="{INK_DARK}">{t_val}</text>'
         )
 
-    svg.append(
-        f'<text x="{rmisc_x + 5:.1f}" y="{BOT_Y + 12.5:.1f}" font-family="{FONT_SANS}" font-size="8.4" '
-        f'font-weight="700" fill="{BLUE_PRIMARY}">MISC:</text>'
-    )
+    if not use_three_blocks:
+        svg.append(
+            f'<text x="{rmisc_x + 5:.1f}" y="{BOT_Y + 12.5:.1f}" font-family="{FONT_SANS}" font-size="8.4" '
+            f'font-weight="700" fill="{BLUE_PRIMARY}">MISC:</text>'
+        )
+    misc_fsize = 8.4 if use_three_blocks else 9.6
     for r_i, line_txt in enumerate(right_misc):
         svg.append(
-            f'<text x="{rmisc_x + 8:.1f}" y="{BOT_Y + 41.5 + r_i * 18.0:.1f}" '
-            f'font-family="{FONT_INK}" font-size="9.6" fill="{INK_DARK}">{_esc(line_txt)}</text>'
+            f'<text x="{rmisc_x + 6:.1f}" y="{BOT_Y + 41.5 + r_i * 18.0:.1f}" '
+            f'font-family="{FONT_INK}" font-size="{misc_fsize:.1f}" fill="{INK_DARK}">{_esc(line_txt)}</text>'
         )
 
     # Outer bold frame border
