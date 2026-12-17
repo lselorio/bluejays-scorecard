@@ -41,6 +41,8 @@ def test_svg_renderer_produces_valid_xml_with_all_scorecard_elements() -> None:
     assert ">AR<" in home_svg
     assert ">UR<" in home_svg
     assert ">K+WP<" in home_svg
+    # Bat-around inning 1 (cols 1 and 1+) merges into one 2-column-wide summary rect (width ~ 2 * 790/12 = 131.67)
+    assert 'width="131.67" height="22.0"' in home_svg
 
 
 def test_pdf_html_and_svg_exports(tmp_path: Path) -> None:

@@ -785,8 +785,38 @@ def render_team_svg(scorecard: Scorecard, side: str = "away") -> str:
         sw = 1.45 if idx == 0 else 0.85
         svg.append(f'<line x1="{sx:.1f}" y1="{colhdr_y:.1f}" x2="{sx:.1f}" y2="{Y1 - BOT_H + SUM_H - SUM_H + SUM_ROW_H * 3:.1f}" stroke="{BLUE_PRIMARY}" stroke-width="{sw}"/>')
 
+    # Build visual spans for the 3 summary rows (merging bat-around continuation columns of the same inning!)
+    sum_def_err = sum(c.defensive_errors for c in ts.inning_columns)
+    # Each entry: (start_col_i, span_count, is_tot_col, (runs, hits, def_err, lob, so, bb) | None)
+    summary_spans: list[tuple[int, int, bool, tuple[int, int, int, int, int, int] | None]] = []
+    idx_c = 0
+    while idx_c < num_cols:
+        if idx_c == num_cols - 1:
+            summary_spans.append(
+                (idx_c, 1, True, (ts.totals.r, ts.totals.h, sum_def_err, ts.totals.lob, ts.totals.so, ts.totals.bb))
+            )
+            idx_c += 1
+        elif idx_c < len(ts.inning_columns):
+            inn_num = ts.inning_columns[idx_c].inning
+            start_i = idx_c
+            agg_r = agg_h = agg_e = agg_lob = agg_so = agg_bb = 0
+            while idx_c < len(ts.inning_columns) and ts.inning_columns[idx_c].inning == inn_num:
+                ic = ts.inning_columns[idx_c]
+                agg_r += ic.runs
+                agg_h += ic.hits
+                agg_e += ic.defensive_errors
+                agg_lob += ic.lob
+                agg_so += ic.strikeouts
+                agg_bb += ic.walks
+                idx_c += 1
+            summary_spans.append((start_i, idx_c - start_i, False, (agg_r, agg_h, agg_e, agg_lob, agg_so, agg_bb)))
+        else:
+            summary_spans.append((idx_c, 1, False, None))
+            idx_c += 1
+
     # --- 4. PER-INNING SUMMARY ROWS (R/H, E/LOB, K/BB) + TOTALS ---
     # Left 3 light-blue rows matching scorecard2020_blue.pdf
+    sum_fsize = 10.4 if num_cols <= 14 else 8.8
     for s_i in range(3):
         sy = SUM_Y + s_i * SUM_ROW_H
         svg.append(
@@ -806,44 +836,29 @@ def render_team_svg(scorecard: Scorecard, side: str = "away") -> str:
             f'font-family="{FONT_SANS}" font-size="7.4" font-weight="700" fill="{BLUE_PRIMARY}">{bot_lbl}</text>'
         )
 
-        # Per-column diagonal summary cells (final column is shaded light blue and holds vertical totals over TOTALS!)
-        sum_def_err = sum(c.defensive_errors for c in ts.inning_columns)
-        sum_fsize = 10.4 if num_cols <= 14 else 8.8
-        for col_i in range(num_cols):
-            cx = INNINGS_X + col_i * col_w
-            is_tot_col = col_i == num_cols - 1
+        # Per-inning (merged across bat-around columns) + final shaded vertical-totals column
+        for start_i, span_cnt, is_tot_col, vals_6 in summary_spans:
+            cx = INNINGS_X + start_i * col_w
+            span_w = col_w * span_cnt
             cell_bg = BLUE_FILL_LIGHT if is_tot_col else "#ffffff"
             svg.append(
-                f'<rect x="{cx:.2f}" y="{sy:.1f}" width="{col_w:.2f}" height="{SUM_ROW_H:.1f}" '
+                f'<rect x="{cx:.2f}" y="{sy:.1f}" width="{span_w:.2f}" height="{SUM_ROW_H:.1f}" '
                 f'fill="{cell_bg}" stroke="{BLUE_PRIMARY}" stroke-width="0.85"/>'
-                f'<line x1="{cx:.2f}" y1="{sy + SUM_ROW_H:.1f}" x2="{cx + col_w:.2f}" y2="{sy:.1f}" '
+                f'<line x1="{cx:.2f}" y1="{sy + SUM_ROW_H:.1f}" x2="{cx + span_w:.2f}" y2="{sy:.1f}" '
                 f'stroke="{BLUE_PRIMARY}" stroke-width="0.7"/>'
             )
-            if is_tot_col:
-                if s_i == 0:
-                    v_top, v_bot = ts.totals.r, ts.totals.h
-                elif s_i == 1:
-                    v_top, v_bot = sum_def_err, ts.totals.lob
-                else:
-                    v_top, v_bot = ts.totals.so, ts.totals.bb
-                svg.append(
-                    f'<text x="{cx + col_w * 0.27:.2f}" y="{sy + 11.0:.1f}" text-anchor="middle" '
-                    f'font-family="{FONT_INK}" font-size="{sum_fsize:.1f}" font-weight="700" fill="{INK_DARK}">{v_top}</text>'
-                    f'<text x="{cx + col_w * 0.73:.2f}" y="{sy + SUM_ROW_H - 2.4:.1f}" text-anchor="middle" '
-                    f'font-family="{FONT_INK}" font-size="{sum_fsize:.1f}" font-weight="700" fill="{INK_DARK}">{v_bot}</text>'
+            if vals_6 is not None:
+                v_top, v_bot = (
+                    (vals_6[0], vals_6[1])
+                    if s_i == 0
+                    else ((vals_6[2], vals_6[3]) if s_i == 1 else (vals_6[4], vals_6[5]))
                 )
-            elif col_i < len(ts.inning_columns):
-                icol = ts.inning_columns[col_i]
-                if s_i == 0:
-                    v_top, v_bot = icol.runs, icol.hits
-                elif s_i == 1:
-                    v_top, v_bot = icol.defensive_errors, icol.lob
-                else:
-                    v_top, v_bot = icol.strikeouts, icol.walks
+                tx_frac = 0.34 if span_cnt > 1 else 0.27
+                bx_frac = 0.66 if span_cnt > 1 else 0.73
                 svg.append(
-                    f'<text x="{cx + col_w * 0.27:.2f}" y="{sy + 11.0:.1f}" text-anchor="middle" '
+                    f'<text x="{cx + span_w * tx_frac:.2f}" y="{sy + 11.0:.1f}" text-anchor="middle" '
                     f'font-family="{FONT_INK}" font-size="{sum_fsize:.1f}" font-weight="700" fill="{INK_DARK}">{v_top}</text>'
-                    f'<text x="{cx + col_w * 0.73:.2f}" y="{sy + SUM_ROW_H - 2.4:.1f}" text-anchor="middle" '
+                    f'<text x="{cx + span_w * bx_frac:.2f}" y="{sy + SUM_ROW_H - 2.4:.1f}" text-anchor="middle" '
                     f'font-family="{FONT_INK}" font-size="{sum_fsize:.1f}" font-weight="700" fill="{INK_DARK}">{v_bot}</text>'
                 )
 
