@@ -147,9 +147,9 @@ def _render_cell_template_def(tpl_id: str, clip_id: str, w: float, h: float) -> 
     inf_dy = r_inf * math.cos(math.radians(45))
 
     box_s = min(6.8, w * 0.105)
-    out_r = min(7.2, w * 0.112)
-    ocx = w - out_r - 1.5
-    ocy = out_r + 1.5
+    out_r = min(7.8, w * 0.12)
+    ocx = w - out_r - 1.3
+    ocy = out_r + 1.3
 
     parts: list[str] = [
         f'<clipPath id="{clip_id}"><rect x="0.5" y="0.5" width="{w - 1.0:.2f}" height="{h - 1.0:.2f}"/></clipPath>',
@@ -248,32 +248,32 @@ def _render_cell(
 
     # 1b. Two-strike foul ball indicator right beside strike box #2 (under ball box #3)
     if cell.two_strike_fouls > 0:
-        fx = x + 2 * box_s + 2.4
+        fx = x + 2 * box_s + 2.5
         fy = y + box_s + box_s * 0.55
         if cell.two_strike_fouls <= 3:
             for f_i in range(cell.two_strike_fouls):
                 svg.append(
-                    f'<circle cx="{fx + f_i * 3.0:.2f}" cy="{fy:.2f}" r="1.15" fill="{INK_DARK}"/>'
+                    f'<circle cx="{fx + f_i * 3.2:.2f}" cy="{fy:.2f}" r="1.3" fill="{INK_DARK}"/>'
                 )
         else:
             svg.append(
-                f'<text x="{fx - 0.8:.2f}" y="{y + 2 * box_s - 0.8:.2f}" '
-                f'font-family="{FONT_INK}" font-size="6.4" font-weight="700" '
+                f'<text x="{fx - 0.8:.2f}" y="{y + 2 * box_s - 0.4:.2f}" '
+                f'font-family="{FONT_INK}" font-size="7.4" font-weight="700" '
                 f'fill="{INK_DARK}">{cell.two_strike_fouls}f</text>'
             )
 
     # 2. Top-right Out Circle (if player was put out at plate or on bases)
     if cell.batter_out_number is not None:
-        out_r = min(7.2, w * 0.112)
-        ocx = x + w - out_r - 1.5
-        ocy = y + out_r + 1.5
+        out_r = min(7.8, w * 0.12)
+        ocx = x + w - out_r - 1.3
+        ocy = y + out_r + 1.3
         svg.append(
             f'<circle cx="{ocx:.2f}" cy="{ocy:.2f}" r="{out_r:.2f}" '
-            f'fill="#ffffff" stroke="{INK_DARK}" stroke-width="1.35"/>'
+            f'fill="#ffffff" stroke="{INK_DARK}" stroke-width="1.4"/>'
         )
         svg.append(
-            f'<text x="{ocx:.2f}" y="{ocy + 3.4:.2f}" text-anchor="middle" '
-            f'font-family="{FONT_INK}" font-size="{min(10.0, out_r * 1.4):.1f}" '
+            f'<text x="{ocx:.2f}" y="{ocy + 3.9:.2f}" text-anchor="middle" '
+            f'font-family="{FONT_INK}" font-size="{min(11.4, out_r * 1.5):.1f}" '
             f'font-weight="700" fill="{INK_DARK}">{cell.batter_out_number}</text>'
         )
 
@@ -291,10 +291,10 @@ def _render_cell(
     # 4. Top-center RBI numeral
     if cell.rbi > 0:
         rbi_x = x + w * 0.54
-        rbi_y = y + 11.2
+        rbi_y = y + 12.2
         svg.append(
             f'<text x="{rbi_x:.2f}" y="{rbi_y:.2f}" text-anchor="middle" '
-            f'font-family="{FONT_INK}" font-size="10.0" font-weight="700" '
+            f'font-family="{FONT_INK}" font-size="11.4" font-weight="700" '
             f'fill="{INK_DARK}">{cell.rbi}</text>'
         )
 
@@ -336,10 +336,10 @@ def _render_cell(
         )
         if cell.is_unearned_run and cell.outcome_category != OutcomeCategory.HOME_RUN:
             svg.append(
-                f'<rect x="{hx - 7.5:.2f}" y="{hy - d - 4.2:.2f}" width="15.0" height="8.4" rx="1.5" '
+                f'<rect x="{hx - 8.5:.2f}" y="{hy - d - 4.8:.2f}" width="17.0" height="9.6" rx="1.5" '
                 f'fill="#ffffff" fill-opacity="0.88"/>'
-                f'<text x="{hx:.2f}" y="{hy - d + 2.8:.2f}" text-anchor="middle" '
-                f'font-family="{FONT_INK}" font-size="7.4" font-weight="700" '
+                f'<text x="{hx:.2f}" y="{hy - d + 3.2:.2f}" text-anchor="middle" '
+                f'font-family="{FONT_INK}" font-size="8.4" font-weight="700" '
                 f'fill="{INK_DARK}">UR</text>'
             )
 
@@ -356,8 +356,8 @@ def _render_cell(
                 f'stroke="{INK_DARK}" stroke-width="1.3"/>'
             )
             svg.append(
-                f'<text x="{bx:.2f}" y="{by - 5.0:.2f}" text-anchor="middle" '
-                f'font-family="{FONT_INK}" font-size="6.8" font-weight="700" fill="{INK_DARK}">AR</text>'
+                f'<text x="{bx:.2f}" y="{by - 5.2:.2f}" text-anchor="middle" '
+                f'font-family="{FONT_INK}" font-size="7.8" font-weight="700" fill="{INK_DARK}">AR</text>'
             )
             continue
 
@@ -403,34 +403,34 @@ def _render_cell(
             lbl_oy = -2.0 if tb in (2, 3) else 3.0
             svg.append(
                 f'<text x="{mx + lbl_ox:.2f}" y="{my + lbl_oy:.2f}" text-anchor="middle" '
-                f'font-family="{FONT_INK}" font-size="6.8" font-weight="700" '
+                f'font-family="{FONT_INK}" font-size="7.8" font-weight="700" '
                 f'fill="{INK_DARK}">{_esc(out_lbl)}</text>'
             )
 
     # Render subsequent advance leg labels neatly outside diamond edges
     edge_label_pos: dict[int, tuple[float, float, str]] = {
-        2: (hx + d + 2.5, hy - 1.50 * d, "start"),
-        3: (hx - d - 2.5, hy - 1.50 * d, "end"),
-        4: (hx - d - 2.5, hy - 0.30 * d, "end"),
+        2: (hx + d + 2.2, hy - 1.50 * d, "start"),
+        3: (hx - d - 2.2, hy - 1.50 * d, "end"),
+        4: (hx - d - 2.2, hy - 0.30 * d, "end"),
     }
     for edge_dest, lbl in leg_labels.items():
         if edge_dest in edge_label_pos:
             lx_p, ly_p, anchor = edge_label_pos[edge_dest]
-            lx_p = max(x + 2.5, min(x + w - 2.5, lx_p))
+            lx_p = max(x + 2.0, min(x + w - 2.0, lx_p))
             svg.append(
                 f'<text x="{lx_p:.2f}" y="{ly_p:.2f}" text-anchor="{anchor}" '
-                f'font-family="{FONT_INK}" font-size="7.0" font-weight="700" '
+                f'font-family="{FONT_INK}" font-size="8.0" font-weight="700" '
                 f'fill="{INK_DARK}">{_esc(lbl)}</text>'
             )
 
     # Pinch runner tick at base
     if cell.pinch_runner_id and cell.pinch_runner_at_base in (1, 2, 3):
         prx, pry = pts[cell.pinch_runner_at_base]
-        ox = 6.5 if cell.pinch_runner_at_base == 1 else (-6.5 if cell.pinch_runner_at_base == 3 else 0.0)
-        oy = -5.5 if cell.pinch_runner_at_base == 2 else 3.0
+        ox = 7.0 if cell.pinch_runner_at_base == 1 else (-7.0 if cell.pinch_runner_at_base == 3 else 0.0)
+        oy = -5.8 if cell.pinch_runner_at_base == 2 else 3.2
         svg.append(
             f'<text x="{prx + ox:.2f}" y="{pry + oy:.2f}" text-anchor="middle" '
-            f'font-family="{FONT_INK}" font-size="6.4" font-weight="700" fill="{BLUE_PRIMARY}">PR</text>'
+            f'font-family="{FONT_INK}" font-size="7.2" font-weight="700" fill="{BLUE_PRIMARY}">PR</text>'
         )
 
     # 9. Primary Outcome Notation
@@ -438,43 +438,43 @@ def _render_cell(
         # Crisp white HR inside solid dark-ink filled diamond (or dark ink over white pill on hatched UR diamond)
         if cell.is_unearned_run:
             svg.append(
-                f'<rect x="{hx - 9.0:.2f}" y="{hy - d - 5.2:.2f}" width="18.0" height="10.4" rx="1.8" '
+                f'<rect x="{hx - 10.0:.2f}" y="{hy - d - 5.8:.2f}" width="20.0" height="11.6" rx="1.8" '
                 f'fill="#ffffff" fill-opacity="0.90"/>'
-                f'<text x="{hx:.2f}" y="{hy - d + 3.4:.2f}" text-anchor="middle" '
-                f'font-family="{FONT_INK}" font-size="9.2" font-weight="700" fill="{INK_DARK}">HR</text>'
+                f'<text x="{hx:.2f}" y="{hy - d + 3.8:.2f}" text-anchor="middle" '
+                f'font-family="{FONT_INK}" font-size="10.4" font-weight="700" fill="{INK_DARK}">HR</text>'
             )
         else:
             svg.append(
-                f'<text x="{hx:.2f}" y="{hy - d + 3.5:.2f}" text-anchor="middle" '
-                f'font-family="{FONT_INK}" font-size="9.8" font-weight="700" fill="#ffffff">HR</text>'
+                f'<text x="{hx:.2f}" y="{hy - d + 4.0:.2f}" text-anchor="middle" '
+                f'font-family="{FONT_INK}" font-size="11.2" font-weight="700" fill="#ffffff">HR</text>'
             )
     elif cell.outcome_category == OutcomeCategory.AUTOMATIC_RUNNER:
         pass  # Already labeled 'AR' at 2B
     elif not cell.reached_base:
         # Out at the plate -> centered cleanly inside the diamond with subtle white backing rect
-        cy_txt = hy - d + 3.8
+        cy_txt = hy - d + 4.4
         if cell.outcome_category == OutcomeCategory.STRIKEOUT_LOOKING and cell.primary_notation == "ꓘ":
             svg.append(
-                f'<rect x="{hx - 6.0:.2f}" y="{cy_txt - 10.5:.2f}" width="12.0" height="12.0" '
+                f'<rect x="{hx - 7.0:.2f}" y="{cy_txt - 12.2:.2f}" width="14.0" height="14.0" '
                 f'rx="2.0" fill="#ffffff" fill-opacity="0.82"/>'
             )
-            svg.append(_render_backwards_k(hx, cy_txt, 13.0))
+            svg.append(_render_backwards_k(hx, cy_txt, 14.8))
         elif cell.outcome_category == OutcomeCategory.STRIKEOUT_LOOKING and cell.primary_notation.startswith("ꓘ"):
             # e.g. "ꓘ 2-3"
             svg.append(
-                f'<rect x="{hx - 13.0:.2f}" y="{cy_txt - 9.5:.2f}" width="26.0" height="11.5" '
+                f'<rect x="{hx - 14.5:.2f}" y="{cy_txt - 10.8:.2f}" width="29.0" height="12.8" '
                 f'rx="2.0" fill="#ffffff" fill-opacity="0.85"/>'
             )
-            svg.append(_render_backwards_k(hx - 7.0, cy_txt, 10.5))
+            svg.append(_render_backwards_k(hx - 8.0, cy_txt, 11.8))
             tail = cell.primary_notation[1:].strip()
             svg.append(
-                f'<text x="{hx + 4.5:.2f}" y="{cy_txt:.2f}" text-anchor="middle" '
-                f'font-family="{FONT_INK}" font-size="8.0" font-weight="700" fill="{INK_DARK}">{_esc(tail)}</text>'
+                f'<text x="{hx + 5.0:.2f}" y="{cy_txt:.2f}" text-anchor="middle" '
+                f'font-family="{FONT_INK}" font-size="9.0" font-weight="700" fill="{INK_DARK}">{_esc(tail)}</text>'
             )
         else:
             note = cell.primary_notation
-            fsize = 12.2 if note == "K" else (9.6 if len(note) <= 4 else (7.8 if len(note) <= 7 else 6.6))
-            bg_w = max(11.0, len(note) * fsize * 0.62 + 3.0)
+            fsize = 14.2 if note == "K" else (11.2 if len(note) <= 4 else (9.0 if len(note) <= 7 else 7.6))
+            bg_w = max(12.5, len(note) * fsize * 0.62 + 3.5)
             svg.append(
                 f'<rect x="{hx - bg_w / 2:.2f}" y="{cy_txt - fsize * 0.86:.2f}" '
                 f'width="{bg_w:.2f}" height="{fsize * 1.05:.2f}" rx="2.0" fill="#ffffff" fill-opacity="0.82"/>'
@@ -487,9 +487,9 @@ def _render_cell(
     else:
         # Reached base safely (1B, 2B, 3B, BB, IBB, HBP, E5, FC, K+WP, CI) -> bottom-right outside diamond
         note = cell.primary_notation
-        fsize = 8.6 if len(note) <= 3 else (7.2 if len(note) <= 5 else 6.2)
-        nx = x + w - 3.0
-        ny = y + h - 3.0
+        fsize = 10.0 if len(note) <= 3 else (8.4 if len(note) <= 5 else 7.2)
+        nx = x + w - 2.8
+        ny = y + h - 2.8
         svg.append(
             f'<text x="{nx:.2f}" y="{ny:.2f}" text-anchor="end" '
             f'font-family="{FONT_INK}" font-size="{fsize:.1f}" font-weight="700" '
@@ -594,35 +594,35 @@ def render_team_svg(scorecard: Scorecard, side: str = "away") -> str:
     time_str = m.start_time or ""
 
     svg.append(
-        f'<text x="{X0 + 6:.1f}" y="{Y0 + 18:.1f}" font-family="{FONT_SANS}" font-size="10.5" '
+        f'<text x="{X0 + 6:.1f}" y="{Y0 + 18.5:.1f}" font-family="{FONT_SANS}" font-size="11.2" '
         f'font-weight="700" fill="{BLUE_PRIMARY}">{side_label}:</text>'
     )
     svg.append(
-        f'<text x="{X0 + 64:.1f}" y="{Y0 + 18:.1f}" font-family="{FONT_INK}" font-size="13.5" '
+        f'<text x="{X0 + 68:.1f}" y="{Y0 + 18.5:.1f}" font-family="{FONT_INK}" font-size="14.8" '
         f'font-weight="700" fill="{INK_DARK}">{_esc(team_title)}</text>'
     )
     if gt_badge:
         svg.append(
-            f'<text x="{X0 + 380:.1f}" y="{Y0 + 18:.1f}" font-family="{FONT_SANS}" font-size="10.0" '
+            f'<text x="{X0 + 390:.1f}" y="{Y0 + 18.5:.1f}" font-family="{FONT_SANS}" font-size="10.8" '
             f'font-weight="700" fill="{BLUE_PRIMARY}">{_esc(gt_badge)}</text>'
         )
 
     svg.append(
-        f'<text x="{X0 + 625:.1f}" y="{Y0 + 18:.1f}" font-family="{FONT_SANS}" font-size="9.5" '
+        f'<text x="{X0 + 610:.1f}" y="{Y0 + 18.5:.1f}" font-family="{FONT_SANS}" font-size="10.2" '
         f'font-weight="700" fill="{BLUE_PRIMARY}">DATE:</text>'
-        f'<text x="{X0 + 660:.1f}" y="{Y0 + 18:.1f}" font-family="{FONT_INK}" font-size="10.5" '
+        f'<text x="{X0 + 648:.1f}" y="{Y0 + 18.5:.1f}" font-family="{FONT_INK}" font-size="11.4" '
         f'font-weight="600" fill="{INK_DARK}">{_esc(date_str)}</text>'
     )
     svg.append(
-        f'<text x="{X0 + 762:.1f}" y="{Y0 + 18:.1f}" font-family="{FONT_SANS}" font-size="9.5" '
+        f'<text x="{X0 + 754:.1f}" y="{Y0 + 18.5:.1f}" font-family="{FONT_SANS}" font-size="10.2" '
         f'font-weight="700" fill="{BLUE_PRIMARY}">PLACE:</text>'
-        f'<text x="{X0 + 802:.1f}" y="{Y0 + 18:.1f}" font-family="{FONT_INK}" font-size="10.0" '
+        f'<text x="{X0 + 798:.1f}" y="{Y0 + 18.5:.1f}" font-family="{FONT_INK}" font-size="10.8" '
         f'font-weight="600" fill="{INK_DARK}">{_esc(place_str)}</text>'
     )
     svg.append(
-        f'<text x="{X0 + 960:.1f}" y="{Y0 + 18:.1f}" font-family="{FONT_SANS}" font-size="9.5" '
+        f'<text x="{X0 + 958:.1f}" y="{Y0 + 18.5:.1f}" font-family="{FONT_SANS}" font-size="10.2" '
         f'font-weight="700" fill="{BLUE_PRIMARY}">TIME:</text>'
-        f'<text x="{X0 + 994:.1f}" y="{Y0 + 18:.1f}" font-family="{FONT_INK}" font-size="10.5" '
+        f'<text x="{X0 + 995:.1f}" y="{Y0 + 18.5:.1f}" font-family="{FONT_INK}" font-size="11.4" '
         f'font-weight="600" fill="{INK_DARK}">{_esc(time_str)}</text>'
     )
 
@@ -633,22 +633,22 @@ def render_team_svg(scorecard: Scorecard, side: str = "away") -> str:
         f'fill="{BLUE_FILL_LIGHT}" stroke="{BLUE_PRIMARY}" stroke-width="1.2"/>'
     )
     svg.append(
-        f'<text x="{X0 + NUM_W / 2:.1f}" y="{colhdr_y + 13:.1f}" text-anchor="middle" '
-        f'font-family="{FONT_SANS}" font-size="9.5" font-weight="700" fill="{BLUE_PRIMARY}">#</text>'
+        f'<text x="{X0 + NUM_W / 2:.1f}" y="{colhdr_y + 13.2:.1f}" text-anchor="middle" '
+        f'font-family="{FONT_SANS}" font-size="10.5" font-weight="700" fill="{BLUE_PRIMARY}">#</text>'
     )
     svg.append(
-        f'<text x="{X0 + NUM_W + 6:.1f}" y="{colhdr_y + 13:.1f}" '
-        f'font-family="{FONT_SANS}" font-size="9.5" font-weight="700" fill="{BLUE_PRIMARY}">PLAYER</text>'
+        f'<text x="{X0 + NUM_W + 6:.1f}" y="{colhdr_y + 13.2:.1f}" '
+        f'font-family="{FONT_SANS}" font-size="10.5" font-weight="700" fill="{BLUE_PRIMARY}">PLAYER</text>'
     )
     # POS / INN diagonal header
     pos_x = X0 + NUM_W + PLAYER_W
     svg.append(
         f'<line x1="{pos_x:.1f}" y1="{colhdr_y + COLHDR_H:.1f}" x2="{pos_x + POS_W:.1f}" y2="{colhdr_y:.1f}" '
         f'stroke="{BLUE_PRIMARY}" stroke-width="0.9"/>'
-        f'<text x="{pos_x + 2:.1f}" y="{colhdr_y + 8:.1f}" font-family="{FONT_SANS}" font-size="6.2" '
+        f'<text x="{pos_x + 2:.1f}" y="{colhdr_y + 8.2:.1f}" font-family="{FONT_SANS}" font-size="6.8" '
         f'font-weight="700" fill="{BLUE_PRIMARY}">POS</text>'
-        f'<text x="{pos_x + POS_W - 2:.1f}" y="{colhdr_y + 16:.1f}" text-anchor="end" '
-        f'font-family="{FONT_SANS}" font-size="6.2" font-weight="700" fill="{BLUE_PRIMARY}">INN</text>'
+        f'<text x="{pos_x + POS_W - 2:.1f}" y="{colhdr_y + 16.2:.1f}" text-anchor="end" '
+        f'font-family="{FONT_SANS}" font-size="6.8" font-weight="700" fill="{BLUE_PRIMARY}">INN</text>'
     )
 
     # Inning column headers (1..12 or expanded; trailing blanks continue seamlessly from last inning!)
@@ -662,16 +662,16 @@ def render_team_svg(scorecard: Scorecard, side: str = "away") -> str:
             last_inning_num += 1
             hdr_lbl = str(last_inning_num)
         svg.append(
-            f'<text x="{cx + col_w / 2:.1f}" y="{colhdr_y + 13:.1f}" text-anchor="middle" '
-            f'font-family="{FONT_SANS}" font-size="9.5" font-weight="700" fill="{BLUE_PRIMARY}">{hdr_lbl}</text>'
+            f'<text x="{cx + col_w / 2:.1f}" y="{colhdr_y + 13.5:.1f}" text-anchor="middle" '
+            f'font-family="{FONT_SANS}" font-size="10.8" font-weight="700" fill="{BLUE_PRIMARY}">{hdr_lbl}</text>'
         )
 
     # AB, R, H, RBI headers
     for idx, stat_lbl in enumerate(("AB", "R", "H", "RBI")):
         sx = TOTALS_X + idx * STAT_COL_W
         svg.append(
-            f'<text x="{sx + STAT_COL_W / 2:.1f}" y="{colhdr_y + 13:.1f}" text-anchor="middle" '
-            f'font-family="{FONT_SANS}" font-size="8.8" font-weight="700" fill="{BLUE_PRIMARY}">{stat_lbl}</text>'
+            f'<text x="{sx + STAT_COL_W / 2:.1f}" y="{colhdr_y + 13.2:.1f}" text-anchor="middle" '
+            f'font-family="{FONT_SANS}" font-size="9.8" font-weight="700" fill="{BLUE_PRIMARY}">{stat_lbl}</text>'
         )
 
     # --- 3. 9 BATTING SLOTS (LINEUP + CELLS + BATTING STATS) ---
@@ -710,19 +710,19 @@ def render_team_svg(scorecard: Scorecard, side: str = "away") -> str:
             # Slot numeral in top-left of starter row
             if s_idx == 0:
                 svg.append(
-                    f'<text x="{X0 + NUM_W + 2.5:.1f}" y="{sy + 7.5:.2f}" '
-                    f'font-family="{FONT_SANS}" font-size="6.8" font-weight="700" fill="{BLUE_PRIMARY}">{slot}</text>'
+                    f'<text x="{X0 + NUM_W + 2.5:.1f}" y="{sy + 8.0:.2f}" '
+                    f'font-family="{FONT_SANS}" font-size="7.6" font-weight="700" fill="{BLUE_PRIMARY}">{slot}</text>'
                 )
 
             if s_idx < len(entries):
                 entry = entries[s_idx]
                 pref = scorecard.players.get(entry.player_id)
                 uni = pref.uniform_number if pref and pref.uniform_number else ""
-                pname = _format_player_name(scorecard, entry.player_id, 18)
+                pname = _format_player_name(scorecard, entry.player_id, 16)
                 pos_txt = _format_positions(entry)
                 inn_txt = str(entry.entered_inning)
-                fsize = 9.4 if sub_rows == 3 else 8.2
-                baseline = sy + sub_h * 0.72
+                fsize = 10.6 if sub_rows == 3 else 9.0
+                baseline = sy + sub_h * 0.74
 
                 if uni:
                     svg.append(
@@ -735,12 +735,12 @@ def render_team_svg(scorecard: Scorecard, side: str = "away") -> str:
                     f'fill="{INK_DARK}">{_esc(pname)}</text>'
                 )
                 # POS (top-left of diagonal) / INN (bottom-right of diagonal)
-                pos_fsize = 5.8 if len(pos_txt) >= 4 else 6.8
+                pos_fsize = 6.2 if len(pos_txt) >= 4 else 7.6
                 svg.append(
-                    f'<text x="{pos_x + 1.8:.1f}" y="{sy + sub_h * 0.42:.2f}" '
+                    f'<text x="{pos_x + 1.6:.1f}" y="{sy + sub_h * 0.44:.2f}" '
                     f'font-family="{FONT_INK}" font-size="{pos_fsize:.1f}" font-weight="700" fill="{INK_DARK}">{_esc(pos_txt)}</text>'
-                    f'<text x="{pos_x + POS_W - 2.0:.1f}" y="{sy + sub_h - 2.2:.2f}" text-anchor="end" '
-                    f'font-family="{FONT_INK}" font-size="6.8" font-weight="600" fill="{INK_DARK}">{inn_txt}</text>'
+                    f'<text x="{pos_x + POS_W - 1.8:.1f}" y="{sy + sub_h - 2.0:.2f}" text-anchor="end" '
+                    f'font-family="{FONT_INK}" font-size="7.6" font-weight="600" fill="{INK_DARK}">{inn_txt}</text>'
                 )
 
                 # Right-side batting line (AB, R, H, RBI)
@@ -750,7 +750,7 @@ def render_team_svg(scorecard: Scorecard, side: str = "away") -> str:
                         sx = TOTALS_X + b_i * STAT_COL_W + STAT_COL_W / 2
                         svg.append(
                             f'<text x="{sx:.1f}" y="{baseline:.2f}" text-anchor="middle" '
-                            f'font-family="{FONT_INK}" font-size="{fsize - 0.4:.1f}" '
+                            f'font-family="{FONT_INK}" font-size="{fsize - 0.2:.1f}" '
                             f'fill="{INK_DARK}">{b_val}</text>'
                         )
 
@@ -791,10 +791,10 @@ def render_team_svg(scorecard: Scorecard, side: str = "away") -> str:
             f'fill="#ffffff" stroke="{BLUE_PRIMARY}" stroke-width="0.9"/>'
             f'<line x1="{pos_x:.1f}" y1="{sy + SUM_ROW_H:.1f}" x2="{pos_x + POS_W:.1f}" y2="{sy:.1f}" '
             f'stroke="{BLUE_PRIMARY}" stroke-width="0.8"/>'
-            f'<text x="{pos_x + 2.5:.1f}" y="{sy + 9.0:.1f}" font-family="{FONT_SANS}" font-size="7.2" '
+            f'<text x="{pos_x + 2.2:.1f}" y="{sy + 9.4:.1f}" font-family="{FONT_SANS}" font-size="8.0" '
             f'font-weight="700" fill="{BLUE_PRIMARY}">{top_lbl}</text>'
-            f'<text x="{pos_x + POS_W - 2.0:.1f}" y="{sy + SUM_ROW_H - 2.5:.1f}" text-anchor="end" '
-            f'font-family="{FONT_SANS}" font-size="6.8" font-weight="700" fill="{BLUE_PRIMARY}">{bot_lbl}</text>'
+            f'<text x="{pos_x + POS_W - 1.8:.1f}" y="{sy + SUM_ROW_H - 2.2:.1f}" text-anchor="end" '
+            f'font-family="{FONT_SANS}" font-size="7.4" font-weight="700" fill="{BLUE_PRIMARY}">{bot_lbl}</text>'
         )
 
         # Per-column diagonal summary cells
@@ -815,10 +815,10 @@ def render_team_svg(scorecard: Scorecard, side: str = "away") -> str:
                 else:
                     v_top, v_bot = icol.strikeouts, icol.walks
                 svg.append(
-                    f'<text x="{cx + col_w * 0.28:.2f}" y="{sy + 10.2:.1f}" text-anchor="middle" '
-                    f'font-family="{FONT_INK}" font-size="9.0" font-weight="700" fill="{INK_DARK}">{v_top}</text>'
-                    f'<text x="{cx + col_w * 0.72:.2f}" y="{sy + SUM_ROW_H - 2.8:.1f}" text-anchor="middle" '
-                    f'font-family="{FONT_INK}" font-size="9.0" font-weight="700" fill="{INK_DARK}">{v_bot}</text>'
+                    f'<text x="{cx + col_w * 0.27:.2f}" y="{sy + 11.0:.1f}" text-anchor="middle" '
+                    f'font-family="{FONT_INK}" font-size="10.4" font-weight="700" fill="{INK_DARK}">{v_top}</text>'
+                    f'<text x="{cx + col_w * 0.73:.2f}" y="{sy + SUM_ROW_H - 2.4:.1f}" text-anchor="middle" '
+                    f'font-family="{FONT_INK}" font-size="10.4" font-weight="700" fill="{INK_DARK}">{v_bot}</text>'
                 )
 
         # Right-side summary/totals cells
@@ -837,14 +837,14 @@ def render_team_svg(scorecard: Scorecard, side: str = "away") -> str:
     ls_away = scorecard.box_score.away_linescore
     ls_home = scorecard.box_score.home_linescore
     svg.append(
-        f'<text x="{X0 + 6:.1f}" y="{SUM_Y + 14.5:.1f}" font-family="{FONT_SANS}" font-size="8.0" '
+        f'<text x="{X0 + 6:.1f}" y="{SUM_Y + 15.0:.1f}" font-family="{FONT_SANS}" font-size="9.0" '
         f'font-weight="700" fill="{BLUE_PRIMARY}">LINE SCORE</text>'
-        f'<text x="{X0 + 6:.1f}" y="{SUM_Y + SUM_ROW_H + 14.5:.1f}" font-family="{FONT_INK}" font-size="8.2" '
+        f'<text x="{X0 + 6:.1f}" y="{SUM_Y + SUM_ROW_H + 15.0:.1f}" font-family="{FONT_INK}" font-size="9.4" '
         f'font-weight="700" fill="{INK_DARK}">{m.away_team.team_id}: '
-        f'{scorecard.away.totals.r}R  {scorecard.away.totals.h}H  {scorecard.away.totals.errors}E  ({len(ls_away)} inn)</text>'
-        f'<text x="{X0 + 6:.1f}" y="{SUM_Y + 2 * SUM_ROW_H + 14.5:.1f}" font-family="{FONT_INK}" font-size="8.2" '
+        f'{scorecard.away.totals.r}R  {scorecard.away.totals.h}H  {scorecard.away.totals.errors}E ({len(ls_away)}i)</text>'
+        f'<text x="{X0 + 6:.1f}" y="{SUM_Y + 2 * SUM_ROW_H + 15.0:.1f}" font-family="{FONT_INK}" font-size="9.4" '
         f'font-weight="700" fill="{INK_DARK}">{m.home_team.team_id}: '
-        f'{scorecard.home.totals.r}R  {scorecard.home.totals.h}H  {scorecard.home.totals.errors}E  ({len(ls_home)} inn)</text>'
+        f'{scorecard.home.totals.r}R  {scorecard.home.totals.h}H  {scorecard.home.totals.errors}E ({len(ls_home)}i)</text>'
     )
 
     # --- 5. BOTTOM SECTION: LEFT MISC + PITCHING TABLE (1..4, 5..8) + RIGHT MISC & TOTALS ---
@@ -857,13 +857,13 @@ def render_team_svg(scorecard: Scorecard, side: str = "away") -> str:
     svg.append(
         f'<rect x="{X0:.1f}" y="{BOT_Y:.1f}" width="{LEFT_W:.1f}" height="{BOT_H:.1f}" '
         f'fill="#ffffff" stroke="{BLUE_PRIMARY}" stroke-width="1.0"/>'
-        f'<text x="{X0 + 4:.1f}" y="{BOT_Y + 11.5:.1f}" font-family="{FONT_SANS}" font-size="7.5" '
+        f'<text x="{X0 + 4:.1f}" y="{BOT_Y + 12.0:.1f}" font-family="{FONT_SANS}" font-size="8.4" '
         f'font-weight="700" fill="{BLUE_PRIMARY}">MISC</text>'
     )
     for l_i, line_txt in enumerate(left_misc[:6]):
         svg.append(
-            f'<text x="{X0 + 6:.1f}" y="{BOT_Y + 26.0 + l_i * 14.5:.1f}" font-family="{FONT_INK}" '
-            f'font-size="8.2" font-weight="{"700" if l_i == 0 else "400"}" fill="{INK_DARK}">{_esc(line_txt)}</text>'
+            f'<text x="{X0 + 6:.1f}" y="{BOT_Y + 27.5 + l_i * 15.5:.1f}" font-family="{FONT_INK}" '
+            f'font-size="9.2" font-weight="{"700" if l_i == 0 else "400"}" fill="{INK_DARK}">{_esc(line_txt)}</text>'
         )
 
     # Pitching Table (2 side-by-side blocks matching scorecard2020_blue.pdf)
@@ -897,8 +897,8 @@ def render_team_svg(scorecard: Scorecard, side: str = "away") -> str:
         cx_p = bx0
         for cname, cw_p in p_cols:
             svg.append(
-                f'<text x="{cx_p + cw_p / 2:.1f}" y="{BOT_Y + 12.5:.1f}" text-anchor="middle" '
-                f'font-family="{FONT_SANS}" font-size="8.4" font-weight="700" fill="{BLUE_PRIMARY}">{cname}</text>'
+                f'<text x="{cx_p + cw_p / 2:.1f}" y="{BOT_Y + 13.0:.1f}" text-anchor="middle" '
+                f'font-family="{FONT_SANS}" font-size="9.4" font-weight="700" fill="{BLUE_PRIMARY}">{cname}</text>'
             )
             cx_p += cw_p
 
@@ -912,18 +912,18 @@ def render_team_svg(scorecard: Scorecard, side: str = "away") -> str:
             )
             # Small pitcher slot number (1..8)
             svg.append(
-                f'<text x="{bx0 + p_cols[0][1] + 2.5:.1f}" y="{py + 8.0:.2f}" '
-                f'font-family="{FONT_SANS}" font-size="6.5" font-weight="700" fill="{BLUE_PRIMARY}">{p_idx + 1}</text>'
+                f'<text x="{bx0 + p_cols[0][1] + 2.5:.1f}" y="{py + 8.5:.2f}" '
+                f'font-family="{FONT_SANS}" font-size="7.2" font-weight="700" fill="{BLUE_PRIMARY}">{p_idx + 1}</text>'
             )
             if p_idx < len(ts.pitchers):
                 pl = ts.pitchers[p_idx]
                 pref = scorecard.players.get(pl.player_id)
                 uni = pref.uniform_number if pref and pref.uniform_number else ""
-                pname = _format_player_name(scorecard, pl.player_id, 18)
+                pname = _format_player_name(scorecard, pl.player_id, 17)
                 if pl.decision:
                     pname = f"{pname} ({pl.decision})"
-                baseline = py + pit_row_h * 0.68
-                fsize = 8.6 if pit_rows_per_block <= 4 else 7.6
+                baseline = py + pit_row_h * 0.70
+                fsize = 10.0 if pit_rows_per_block <= 4 else 8.8
 
                 vals = [
                     uni,
@@ -975,12 +975,12 @@ def render_team_svg(scorecard: Scorecard, side: str = "away") -> str:
     )
     # TOTALS row at top-right matching scorecard2020_blue.pdf
     tot_h = 22.0
-    tot_lbl_x = TOTALS_X - 42.0
+    tot_lbl_x = TOTALS_X - 46.0
     svg.append(
-        f'<rect x="{tot_lbl_x:.1f}" y="{BOT_Y:.1f}" width="42.0" height="{tot_h:.1f}" '
+        f'<rect x="{tot_lbl_x:.1f}" y="{BOT_Y:.1f}" width="46.0" height="{tot_h:.1f}" '
         f'fill="#ffffff" stroke="{BLUE_PRIMARY}" stroke-width="0.9"/>'
-        f'<text x="{tot_lbl_x + 21.0:.1f}" y="{BOT_Y + 14.5:.1f}" text-anchor="middle" '
-        f'font-family="{FONT_SANS}" font-size="8.0" font-weight="700" fill="{BLUE_PRIMARY}">TOTALS</text>'
+        f'<text x="{tot_lbl_x + 23.0:.1f}" y="{BOT_Y + 15.0:.1f}" text-anchor="middle" '
+        f'font-family="{FONT_SANS}" font-size="9.0" font-weight="700" fill="{BLUE_PRIMARY}">TOTALS</text>'
     )
     svg.append(
         f'<rect x="{TOTALS_X:.1f}" y="{BOT_Y:.1f}" width="{TOTALS_W:.1f}" height="{tot_h:.1f}" '
@@ -994,18 +994,18 @@ def render_team_svg(scorecard: Scorecard, side: str = "away") -> str:
                 f'stroke="{BLUE_PRIMARY}" stroke-width="0.85"/>'
             )
         svg.append(
-            f'<text x="{sx + STAT_COL_W / 2:.1f}" y="{BOT_Y + 14.8:.1f}" text-anchor="middle" '
-            f'font-family="{FONT_INK}" font-size="9.5" font-weight="700" fill="{INK_DARK}">{t_val}</text>'
+            f'<text x="{sx + STAT_COL_W / 2:.1f}" y="{BOT_Y + 15.4:.1f}" text-anchor="middle" '
+            f'font-family="{FONT_INK}" font-size="11.0" font-weight="700" fill="{INK_DARK}">{t_val}</text>'
         )
 
     svg.append(
-        f'<text x="{rmisc_x + 5:.1f}" y="{BOT_Y + 12.0:.1f}" font-family="{FONT_SANS}" font-size="7.5" '
+        f'<text x="{rmisc_x + 5:.1f}" y="{BOT_Y + 12.5:.1f}" font-family="{FONT_SANS}" font-size="8.4" '
         f'font-weight="700" fill="{BLUE_PRIMARY}">MISC:</text>'
     )
     for r_i, line_txt in enumerate(right_misc):
         svg.append(
-            f'<text x="{rmisc_x + 8:.1f}" y="{BOT_Y + 40.0 + r_i * 17.5:.1f}" '
-            f'font-family="{FONT_INK}" font-size="8.5" fill="{INK_DARK}">{_esc(line_txt)}</text>'
+            f'<text x="{rmisc_x + 8:.1f}" y="{BOT_Y + 41.5 + r_i * 18.0:.1f}" '
+            f'font-family="{FONT_INK}" font-size="9.6" fill="{INK_DARK}">{_esc(line_txt)}</text>'
         )
 
     # Outer bold frame border
@@ -1016,10 +1016,10 @@ def render_team_svg(scorecard: Scorecard, side: str = "away") -> str:
 
     # Required Retrosheet attribution & game info footer
     svg.append(
-        f'<text x="{X0:.1f}" y="{Y1 + 12:.1f}" font-family="{FONT_SANS}" font-size="6.4" fill="{BLUE_PRIMARY}">'
+        f'<text x="{X0:.1f}" y="{Y1 + 12.5:.1f}" font-family="{FONT_SANS}" font-size="7.4" fill="{BLUE_PRIMARY}">'
         f'The information used here was obtained free of charge from and is copyrighted by Retrosheet (www.retrosheet.org).</text>'
-        f'<text x="{X1:.1f}" y="{Y1 + 12:.1f}" text-anchor="end" font-family="{FONT_SANS}" '
-        f'font-size="6.8" fill="{BLUE_PRIMARY}">'
+        f'<text x="{X1:.1f}" y="{Y1 + 12.5:.1f}" text-anchor="end" font-family="{FONT_SANS}" '
+        f'font-size="7.6" fill="{BLUE_PRIMARY}">'
         f'GAME {m.game_id} · BLUEJAYS-SCORECARD</text>'
     )
 
