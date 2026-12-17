@@ -75,6 +75,7 @@ class ScorecardCell(BaseModel):
     pitches: list[PitchEvent] = Field(default_factory=list)
     final_balls: int | None = None  # 0..3 -> fills top row of 3x2 count grid
     final_strikes: int | None = None  # 0..2 -> fills bottom row of 3x2 count grid
+    two_strike_fouls: int = 0  # Foul balls hit with 2 strikes already on the count
 
     # Primary PA outcome
     outcome_category: OutcomeCategory

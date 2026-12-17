@@ -963,6 +963,14 @@ class RetrosheetSimulator:
             s_cnt = min(pitches[-1].strikes_after, 2)
             final_balls, final_strikes = b_cnt, s_cnt
 
+        # Count foul balls hit when already at 2 strikes
+        two_strike_fouls = 0
+        prev_strikes = 0
+        for p_ev in pitches:
+            if prev_strikes == 2 and p_ev.result in {PitchResult.FOUL, PitchResult.PITCHOUT_FOUL}:
+                two_strike_fouls += 1
+            prev_strikes = p_ev.strikes_after
+
         outcome = self._classify_pa_outcome(parsed, pitches)
         notation = _format_primary_notation(parsed, outcome)
         is_hr = outcome == OutcomeCategory.HOME_RUN
@@ -1002,6 +1010,7 @@ class RetrosheetSimulator:
             pitches=pitches,
             final_balls=final_balls,
             final_strikes=final_strikes,
+            two_strike_fouls=two_strike_fouls,
             outcome_category=outcome,
             primary_notation=notation,
             raw_play_strings=raw_plays_for_cell,

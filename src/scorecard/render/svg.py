@@ -246,6 +246,22 @@ def _render_cell(
                 f'height="{box_s - 2.4:.2f}" rx="0.8" fill="{INK_DARK}"/>'
             )
 
+    # 1b. Two-strike foul ball indicator right beside strike box #2 (under ball box #3)
+    if cell.two_strike_fouls > 0:
+        fx = x + 2 * box_s + 2.4
+        fy = y + box_s + box_s * 0.55
+        if cell.two_strike_fouls <= 3:
+            for f_i in range(cell.two_strike_fouls):
+                svg.append(
+                    f'<circle cx="{fx + f_i * 3.0:.2f}" cy="{fy:.2f}" r="1.15" fill="{INK_DARK}"/>'
+                )
+        else:
+            svg.append(
+                f'<text x="{fx - 0.8:.2f}" y="{y + 2 * box_s - 0.8:.2f}" '
+                f'font-family="{FONT_INK}" font-size="6.4" font-weight="700" '
+                f'fill="{INK_DARK}">{cell.two_strike_fouls}f</text>'
+            )
+
     # 2. Top-right Out Circle (if player was put out at plate or on bases)
     if cell.batter_out_number is not None:
         out_r = min(7.2, w * 0.112)
@@ -261,11 +277,15 @@ def _render_cell(
             f'font-weight="700" fill="{INK_DARK}">{cell.batter_out_number}</text>'
         )
 
-    # 3. Pitching Change Horizontal Bar (top edge of cell where new pitcher entered)
+    # 3. Pitching Change Double Diagonal Lines in bottom-left corner (mirrors inning-end bottom-right lines)
     if cell.pitching_change_before:
         svg.append(
-            f'<line x1="{x:.2f}" y1="{y + 0.8:.2f}" x2="{x + w:.2f}" y2="{y + 0.8:.2f}" '
-            f'stroke="{INK_DARK}" stroke-width="2.4"/>'
+            f'<line x1="{x:.2f}" y1="{y + h - 10.0:.2f}" x2="{x + 10.0:.2f}" y2="{y + h:.2f}" '
+            f'stroke="{INK_DARK}" stroke-width="1.6"/>'
+        )
+        svg.append(
+            f'<line x1="{x:.2f}" y1="{y + h - 6.0:.2f}" x2="{x + 6.0:.2f}" y2="{y + h:.2f}" '
+            f'stroke="{INK_DARK}" stroke-width="1.6"/>'
         )
 
     # 4. Top-center RBI numeral

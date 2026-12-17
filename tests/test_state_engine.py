@@ -148,6 +148,14 @@ def test_full_game_simulation_and_scorecard_semantics() -> None:
     assert sum(c.strikeouts for c in sc.away.inning_columns) == sc.away.totals.so == 2
     assert sum(c.walks for c in sc.home.inning_columns) == sc.home.totals.bb == 2
 
+    # 9b. Verify two-strike foul ball tracking:
+    # hom09 had pitches "BBFFFB": F1 (0->1), F2 (1->2), F3 (2->2, one 2-strike foul!)
+    hom09_cell = [c for c in sc.home.cells if c.batter_id == "hom09"][0]
+    assert hom09_cell.two_strike_fouls == 1
+    # hom05 had pitches "BBFSX": F (0->1), S (1->2), X -> 0 two-strike fouls
+    hom05_cell = [c for c in sc.home.cells if c.batter_id == "hom05"][0]
+    assert hom05_cell.two_strike_fouls == 0
+
     # 10. Verify JSON round-trip
     raw_json = sc.model_dump_json()
     restored = Scorecard.model_validate_json(raw_json)
