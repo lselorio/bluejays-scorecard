@@ -263,6 +263,7 @@ _STATIC_INDEX_HTML = """<!DOCTYPE html>
     const ICONIC = [
       ["TOR197704070", "1977 Opener (Snow)"],
       ["TOR198510050", "1985 AL East Clincher"],
+      ["TOR198709140", "1987 10-HR Game vs BAL"],
       ["TOR198909300", "1989 AL East Clincher"],
       ["CLE199009020", "1990 Dave Stieb No-Hitter"],
       ["TOR199110020", "1991 AL East Clincher"],

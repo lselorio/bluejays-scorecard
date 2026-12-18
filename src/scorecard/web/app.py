@@ -199,6 +199,7 @@ _INDEX_HTML = """<!DOCTYPE html>
         <span>Iconic Blue Jays games:</span>
         <a class="chip" href="/games/TOR197704070">1977 Opener (Snow)</a>
         <a class="chip" href="/games/TOR198510050">1985 AL East Clincher</a>
+        <a class="chip" href="/games/TOR198709140">1987 10-HR Game vs BAL</a>
         <a class="chip" href="/games/TOR198909300">1989 AL East Clincher</a>
         <a class="chip" href="/games/CLE199009020">1990 Dave Stieb No-Hitter</a>
         <a class="chip" href="/games/TOR199110020">1991 AL East Clincher</a>
