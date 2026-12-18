@@ -30,6 +30,9 @@ python3 -m venv .venv
 # Build the static GitHub Pages site (for all indexed Blue Jays games)
 .venv/bin/scorecard build-site --team TOR --output dist-site
 
+# Refresh bundled historical uniform numbers (MLB Stats API + Chadwick + Wikipedia)
+.venv/bin/scorecard fetch-uniforms --all-bluejays
+
 # Export canonical Scorecard JSON
 .venv/bin/scorecard export TOR199310230 -o ws1993g6.json
 
@@ -57,4 +60,5 @@ This repository includes [`.github/workflows/deploy-pages.yml`](.github/workflow
 
 ## Data Attribution
 
-The information used here was obtained free of charge from and is copyrighted by [Retrosheet](https://www.retrosheet.org/). Interested parties may contact Retrosheet at "www.retrosheet.org".
+- **Play-by-Play & Rosters**: The information used here was obtained free of charge from and is copyrighted by [Retrosheet](https://www.retrosheet.org/). Interested parties may contact Retrosheet at "www.retrosheet.org".
+- **Historical Uniform Numbers**: Enriched from MLB Stats API + [Chadwick Bureau Register](https://github.com/chadwickbureau/register) (2000–present) and [Wikipedia](https://en.wikipedia.org/) MLB season rosters (1977–1999, CC BY-SA).

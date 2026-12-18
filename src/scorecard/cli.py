@@ -408,6 +408,53 @@ def build_site(
             console.print(f"  - {err}")
 
 
+@app.command("fetch-uniforms")
+def fetch_uniforms(
+    seasons: str | None = typer.Option(
+        None,
+        "--seasons",
+        "-s",
+        help="Seasons to fetch uniform numbers for (e.g. '1977-2026').",
+    ),
+    all_bluejays: bool = typer.Option(
+        False,
+        "--all-bluejays",
+        help="Fetch 1977 through current year.",
+    ),
+    output: Path | None = typer.Option(
+        None,
+        "--output",
+        "-o",
+        help="Optional output path (defaults to bundled src/scorecard/data/uniform_numbers.csv.gz).",
+    ),
+    data_dir: Path | None = typer.Option(None, "--data-dir", help="Override local cache directory."),
+) -> None:
+    """Fetch historical MLB jersey numbers (MLB Stats API + Chadwick for 2000+, Wikipedia for 1977-1999)."""
+    from scorecard.sources.uniforms import BUNDLED_UNIFORMS_PATH, fetch_all_uniform_numbers
+
+    if all_bluejays:
+        season_list = list(range(BLUE_JAYS_FIRST_SEASON, dt.date.today().year + 1))
+    elif seasons:
+        season_list = _parse_seasons_spec(seasons)
+    else:
+        console.print("[red]Provide --seasons (e.g. '1977-2026') or --all-bluejays.[/red]")
+        raise typer.Exit(code=1)
+
+    settings = Settings.from_env(data_dir)
+    console.print(
+        f"[cyan]Fetching uniform numbers for {len(season_list)} seasons ({season_list[0]}–{season_list[-1]})...[/cyan]"
+    )
+    res = fetch_all_uniform_numbers(settings, seasons=season_list, output_path=output)
+    target = output or BUNDLED_UNIFORMS_PATH
+    kb = target.stat().st_size / 1024 if target.exists() else 0.0
+    console.print(
+        f"[bold green]Saved {res.total_entries:,} uniform entries ({kb:.1f} KB) to {target}[/bold green]\n"
+        f"  MLB Stats API + Chadwick: {res.mlb_api_entries:,}  |  Wikipedia: {res.wikipedia_entries:,}"
+    )
+    for warn in res.warnings[:10]:
+        console.print(f"  [yellow]Warning:[/yellow] {warn}")
+
+
 @app.command()
 def verify(
     seasons: str | None = typer.Option(None, "--seasons", "-s", help="Season spec, e.g. '1977,1993,2024' or '1977-2024'."),

@@ -317,11 +317,15 @@ class RetrosheetSimulator:
         rosters: dict[str, PlayerRef] | None = None,
         teams: dict[str, TeamInfo] | None = None,
         parks: dict[str, VenueInfo] | None = None,
+        uniform_numbers: dict[tuple[str, str], str] | None = None,
+        uniform_fallback: dict[str, str] | None = None,
     ) -> None:
         self.raw_game = raw_game
         self.rosters = rosters or {}
         self.teams_catalog = teams or {}
         self.parks_catalog = parks or {}
+        self.uniform_numbers = uniform_numbers or {}
+        self.uniform_fallback = uniform_fallback or {}
 
         self.players: dict[str, PlayerRef] = {}
         self.warnings: list[str] = []
@@ -356,20 +360,41 @@ class RetrosheetSimulator:
         self.pending_pa_raw_plays: list[str] = []
         self.last_cell_in_half: ScorecardCell | None = None
 
-    def _register_player(self, player_id: str, fallback_name: str = "") -> PlayerRef:
+    def _lookup_uniform(self, player_id: str, team_side: int | None) -> str | None:
+        if team_side is not None:
+            tid = self.team_states[team_side].team_info.team_id.upper()
+            num = self.uniform_numbers.get((tid, player_id))
+            if num:
+                return num
+        return self.uniform_fallback.get(player_id)
+
+    def _register_player(
+        self,
+        player_id: str,
+        fallback_name: str = "",
+        *,
+        team_side: int | None = None,
+    ) -> PlayerRef:
         if player_id in self.players:
-            return self.players[player_id]
+            existing = self.players[player_id]
+            if existing.uniform_number is None:
+                num = self._lookup_uniform(player_id, team_side)
+                if num:
+                    existing.uniform_number = num
+            return existing
         if player_id in self.rosters:
             ref = self.rosters[player_id].model_copy()
         else:
             first, last = _split_name(fallback_name)
             ref = PlayerRef(player_id=player_id, first_name=first, last_name=last)
+        if ref.uniform_number is None:
+            ref.uniform_number = self._lookup_uniform(player_id, team_side)
         self.players[player_id] = ref
         return ref
 
     def _init_starters(self) -> None:
         for st in self.raw_game.starters:
-            self._register_player(st.player_id, st.name)
+            self._register_player(st.player_id, st.name, team_side=st.team_side)
             ts = self.team_states[st.team_side]
             pos = _safe_position(st.position)
             ts.active_slot_player[st.slot] = st.player_id
@@ -514,7 +539,7 @@ class RetrosheetSimulator:
 
     def _handle_sub(self, sub: RawSubRecord) -> None:
         self.event_seq += 1
-        self._register_player(sub.player_id, sub.name)
+        self._register_player(sub.player_id, sub.name, team_side=sub.team_side)
         ts = self.team_states[sub.team_side]
         pos = _safe_position(sub.position)
         inning = max(1, self.current_inning)
@@ -951,10 +976,10 @@ class RetrosheetSimulator:
     ) -> None:
         """Process a plate-appearance-completing play and create its ScorecardCell."""
         batter_id = raw_play.batter_id
-        self._register_player(batter_id)
+        self._register_player(batter_id, team_side=bat_ts.team_side)
         pitcher_id = def_ts.current_pitcher_id or ""
         if pitcher_id:
-            self._register_player(pitcher_id)
+            self._register_player(pitcher_id, team_side=def_ts.team_side)
 
         pitching_hand = self._resolve_hand(pitcher_id, is_batter=False, opp_hand=Hand.UNKNOWN)
         batting_hand = self._resolve_hand(batter_id, is_batter=True, opp_hand=pitching_hand)

@@ -12,8 +12,8 @@ build/
 .ruff_cache/
 
 # Local downloaded Retrosheet data, SQLite catalog & built static site
-data/
-dist-site/
+/data/
+/dist-site/
 
 # Editors / OS
 .DS_Store

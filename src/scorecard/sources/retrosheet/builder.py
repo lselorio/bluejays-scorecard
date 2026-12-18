@@ -17,6 +17,7 @@ from scorecard.sources.retrosheet.raw_parser import (
     parse_raw_games_from_text,
 )
 from scorecard.sources.retrosheet.state_engine import RetrosheetSimulator
+from scorecard.sources.uniforms import UniformStore
 from scorecard.storage.index import GameCatalog
 
 
@@ -26,9 +27,18 @@ def build_scorecard_from_raw(
     rosters: dict[str, PlayerRef] | None = None,
     teams: dict[str, TeamInfo] | None = None,
     parks: dict[str, VenueInfo] | None = None,
+    uniform_numbers: dict[tuple[str, str], str] | None = None,
+    uniform_fallback: dict[str, str] | None = None,
 ) -> Scorecard:
     """Build a canonical Scorecard from an already-parsed RawGame."""
-    sim = RetrosheetSimulator(raw_game, rosters=rosters, teams=teams, parks=parks)
+    sim = RetrosheetSimulator(
+        raw_game,
+        rosters=rosters,
+        teams=teams,
+        parks=parks,
+        uniform_numbers=uniform_numbers,
+        uniform_fallback=uniform_fallback,
+    )
     return sim.run()
 
 
@@ -58,8 +68,14 @@ class RetrosheetDataSource:
         self.downloader = RetrosheetDownloader(self.settings)
         self.catalog = GameCatalog(self.settings.catalog_path)
         self._parks_cache: dict[str, VenueInfo] | None = None
+        self._uniforms_cache: UniformStore | None = None
         self._rosters_cache: dict[int, dict[str, PlayerRef]] = {}
         self._teams_cache: dict[int, dict[str, TeamInfo]] = {}
+
+    def get_uniforms(self) -> UniformStore:
+        if self._uniforms_cache is None:
+            self._uniforms_cache = UniformStore.load()
+        return self._uniforms_cache
 
     def get_parks(self) -> dict[str, VenueInfo]:
         if self._parks_cache is None:
@@ -131,4 +147,12 @@ class RetrosheetDataSource:
         rosters = self._get_rosters(summary.season)
         teams = self._get_teams(summary.season)
         parks = self._get_parks()
-        return build_scorecard_from_raw(raw_game, rosters=rosters, teams=teams, parks=parks)
+        uniforms = self.get_uniforms()
+        return build_scorecard_from_raw(
+            raw_game,
+            rosters=rosters,
+            teams=teams,
+            parks=parks,
+            uniform_numbers=uniforms.get_season_map(summary.season),
+            uniform_fallback=uniforms.get_season_fallback_map(summary.season),
+        )
